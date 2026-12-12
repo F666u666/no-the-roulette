@@ -4,22 +4,22 @@ test('members, unique draws, individual and full rerolls, persistence', async ({
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await expect(page.locator('.member-card')).toHaveCount(10);
-  await expect(page.getByRole('button', { name: 'START', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '抽選する', exact: true })).toBeDisabled();
   for (const name of ['いっさ', 'ジェン', 'NO6'])
     await page.getByRole('button', { name: new RegExp(name + '.*89') }).click();
-  await expect(page.locator('.selection-count')).toContainText('03');
-  await page.getByRole('button', { name: 'START', exact: true }).click();
+  await expect(page.locator('.member-card[aria-pressed=true]')).toHaveCount(3);
+  await page.getByRole('button', { name: '3人で抽選する', exact: true }).click();
   await expect(page.locator('.result-card')).toHaveCount(3);
   const first = await page.locator('.result-label strong').allTextContents();
   expect(new Set(first).size).toBe(3);
-  await page.locator('.result-face').first().click();
-  await page.getByRole('button', { name: 'この人だけもう一度', exact: true }).click();
+  await page.getByRole('button', { name: 'いっさだけ再抽選', exact: true }).click();
   await expect(page.locator('.result-label strong').first()).not.toHaveText(first[0]);
   expect((await page.locator('.result-label strong').allTextContents()).slice(1)).toEqual(
     first.slice(1),
   );
   const before = await page.locator('.result-label strong').allTextContents();
   await page.getByRole('button', { name: 'もう一度抽選' }).click();
+  await expect(page.getByRole('button', { name: 'もう一度抽選' })).toBeEnabled();
   const after = await page.locator('.result-label strong').allTextContents();
   expect(new Set(after).size).toBe(3);
   after.forEach((f, i) => expect(f).not.toBe(before[i]));
@@ -130,4 +130,21 @@ test('fighter search and selected-only view preserve the candidate pool', async 
   await expect(page.locator('.fighter-cell')).toHaveCount(89);
   await page.getByRole('button', { name: '完了', exact: true }).click();
   await expect(page.locator('.preview-title')).toContainText('88');
+});
+test('hold one player, record a reroll, inspect and export results', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.member-card').first().click();
+  await page.locator('.member-card').nth(1).click();
+  await page.getByRole('button', { name: '2人で抽選する' }).click();
+  await page.getByRole('button', { name: 'いっさを固定' }).click();
+  const held = await page.locator('.result-label strong').first().textContent();
+  await page.getByRole('button', { name: '1人を再抽選' }).click();
+  await page.getByRole('button', { name: '勝ち', exact: true }).click();
+  await expect(page.locator('.result-label strong').first()).toHaveText(held!);
+  await page.getByRole('button', { name: 'ジェンの履歴' }).click();
+  await page.getByRole('button', { name: '7日間' }).click();
+  await page.getByRole('button', { name: '抽選の内訳' }).click();
+  await expect(page.locator('.frequency')).toHaveCount(89);
+  await page.getByRole('button', { name: 'シェア' }).click();
+  await expect(page.getByRole('img', { name: 'ジェンの戦績画像' })).toBeVisible();
 });

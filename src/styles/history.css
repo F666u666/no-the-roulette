@@ -1,44 +1,3 @@
-/* Personal, non-monetary draw and match records. Daily totals roll at 18:00 JST. */
-.results-history {
-  margin-left: 4px;
-  min-height: 40px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  font-size: 11px;
-  background: #ffffffa1;
-}
-.result-daily {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  margin-top: 7px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #506579;
-}
-.result-daily b {
-  font-weight: 700;
-}
-.result-label {
-  bottom: 29px;
-}
-.result-art {
-  bottom: 91px;
-}
-.result-outcome {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 12px 10px;
-  border-top: 1px solid #fff;
-  background: #ffffff6e;
-}
-.result-outcome > span {
-  font-size: 10px;
-  color: var(--muted);
-}
 .outcome-buttons {
   display: flex;
   gap: 7px;
@@ -61,60 +20,6 @@
   color: white;
   background: var(--action);
   border-color: var(--action);
-}
-.result-outcome .outcome-buttons {
-  margin-left: auto;
-}
-.result-correct {
-  font-size: 10px;
-  min-height: 40px;
-  padding: 3px;
-  background: transparent;
-  color: var(--muted);
-}
-.result-record-button {
-  flex-shrink: 0;
-  min-height: 24px;
-  margin-left: auto;
-  padding: 3px 7px;
-  border-radius: 8px;
-  background: #ffffffad;
-  font-size: 9px;
-  color: #3e566e;
-}
-.result-seat strong {
-  flex: 1;
-  min-width: 0;
-}
-.result-grid:not([data-count='1']) .result-art {
-  bottom: 86px;
-}
-.result-grid[data-density='compact'] .result-daily {
-  font-size: 8px;
-  gap: 4px;
-  margin-top: 3px;
-}
-.result-grid[data-density='compact'] .result-record-button {
-  font-size: 8px;
-  min-height: 20px;
-  padding: 2px 3px;
-}
-.result-grid[data-density='compact'] .result-seat {
-  width: 58%;
-  padding-right: 0;
-  gap: 3px;
-}
-.result-grid[data-density='compact'] .result-label {
-  right: 48%;
-}
-.result-grid[data-density='compact'] .result-art {
-  inset: -20px 2px 2px 47%;
-}
-.result-grid[data-density='compact'] .result-label strong {
-  font-size: 12px;
-}
-.result-card:has(.reroll-button) .result-daily {
-  display: none;
 }
 .match-record-preview {
   display: flex;
@@ -379,36 +284,6 @@
   }
 }
 @media (max-width: 700px) {
-  .result-daily {
-    font-size: 10px;
-    gap: 8px;
-  }
-  .result-grid:not([data-count='1']) .result-art {
-    inset: 4px 3px 76px;
-  }
-  .result-grid:not([data-count='1']) .result-daily {
-    font-size: 8px;
-    gap: 5px;
-    margin-top: 5px;
-  }
-  .result-grid[data-density='compact'] .result-art {
-    inset: -20px 2px 2px 47%;
-  }
-  .result-grid[data-density='compact'] .result-daily {
-    font-size: 7px;
-    gap: 3px;
-    margin-top: 3px;
-  }
-  .result-outcome {
-    gap: 7px;
-    padding-inline: 10px;
-  }
-  .result-outcome > span {
-    font-size: 9px;
-  }
-  .result-outcome .outcome-buttons button {
-    min-width: 60px;
-  }
   .history-main {
     padding-inline: 18px;
   }
@@ -500,40 +375,6 @@
   margin-top: 5px;
   text-align: right;
 }
-.result-grid:not([data-count='1']) .result-outcome {
-  min-height: 40px;
-  padding: 4px 6px;
-  gap: 4px;
-}
-.result-grid:not([data-count='1']) .result-outcome .outcome-buttons {
-  margin-left: 0;
-  flex: 1;
-  gap: 4px;
-}
-.result-grid:not([data-count='1']) .result-outcome .outcome-buttons button {
-  min-width: 0;
-  min-height: 30px;
-  padding: 4px 5px;
-  flex: 1;
-  font-size: 10px;
-}
-.result-grid:not([data-count='1']) .result-correct {
-  min-height: 30px;
-  font-size: 9px;
-}
-.result-grid[data-density='compact'] .result-outcome {
-  min-height: 28px;
-  padding: 2px 4px;
-}
-.result-grid[data-density='compact'] .result-outcome .outcome-buttons button {
-  min-height: 24px;
-  font-size: 9px;
-  padding: 2px;
-}
-.result-grid[data-density='compact'] .result-correct {
-  min-height: 24px;
-  font-size: 8px;
-}
 .team-match-record {
   margin: 18px 0;
   border-top: 1px solid var(--line);
@@ -566,77 +407,6 @@
   margin-top: 10px;
   font-size: 11px;
 }
-@media (max-height: 500px) {
-  .result-outcome {
-    min-height: 45px;
-    padding-block: 4px;
-  }
-  .result-art {
-    bottom: 78px;
-  }
-  .result-outcome .outcome-buttons button {
-    min-height: 33px;
-  }
-  .result-daily {
-    margin-top: 4px;
-  }
-}
-/* Keep the fighter recognizable while giving the record a readable hierarchy. */
-.result-art {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  bottom: 126px;
-}
-.result-face .fighter-art {
-  width: 84%;
-  height: 84%;
-}
-.result-daily {
-  font-size: 15px;
-  column-gap: 15px;
-  row-gap: 5px;
-  margin-top: 10px;
-}
-.result-daily em {
-  font-style: normal;
-  font-size: 23px;
-  font-weight: 750;
-  color: var(--ink);
-}
-.result-daily .result-lifetime {
-  flex-basis: 100%;
-  font-size: 12px;
-  font-weight: 600;
-}
-.result-grid:not([data-count='1']) .result-art {
-  inset: 3px 3px 122px;
-}
-.result-grid:not([data-count='1']) .result-daily {
-  font-size: 12px;
-  column-gap: 10px;
-  row-gap: 3px;
-}
-.result-grid:not([data-count='1']) .result-daily em {
-  font-size: 19px;
-}
-.result-grid:not([data-count='1']) .result-daily .result-lifetime {
-  font-size: 11px;
-}
-.result-grid[data-density='compact'] .result-art {
-  inset: -8px 0 0 52%;
-}
-.result-grid[data-density='compact'] .result-daily {
-  font-size: 9px;
-  gap: 1px 6px;
-  margin-top: 3px;
-}
-.result-grid[data-density='compact'] .result-daily em {
-  font-size: 12px;
-}
-.result-grid[data-density='compact'] .result-daily .result-lifetime {
-  font-size: 9px;
-}
 .dialog .bonus-section-label {
   display: flex;
   justify-content: space-between;
@@ -658,18 +428,4 @@
 .kills-checklist label {
   border-radius: 7px;
   padding-inline: 5px;
-}
-@media (max-height: 500px) {
-  .result-art {
-    bottom: 116px;
-  }
-  .result-grid:not([data-count='1']) .result-art {
-    bottom: 109px;
-  }
-  .result-grid[data-density='compact'] .result-art {
-    inset: -8px 0 0 52%;
-  }
-  .result-daily {
-    margin-top: 5px;
-  }
 }

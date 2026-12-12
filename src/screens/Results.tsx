@@ -1,13 +1,24 @@
 import { AnimatedNumber } from '../components/AnimatedNumber';
-import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowsClockwise, ArrowRight } from '@phosphor-icons/react';
+import {
+  ArrowsClockwise,
+  LockSimple,
+  LockSimpleOpen,
+  ClockCounterClockwise,
+  SlidersHorizontal,
+} from '@phosphor-icons/react';
 import type { Player, Results as ResultMap, DrawRecord, MatchOutcome } from '../models/types';
 import { fighterById } from '../data/fighters';
 import { FighterArt } from '../components/Art';
 import { Back } from '../components/Primitives';
 import { OutcomeButtons } from '../components/MatchRecord';
-import { gameDay, recordsForDay, tally, formatPoints, playerPoints } from '../services/drawHistory';
+import {
+  gameDay,
+  recordsForDay,
+  tally,
+  formatPoints,
+  playerPoints,
+  recordPoints,
+} from '../services/drawHistory';
 
 export function Results({
   players,
@@ -25,6 +36,8 @@ export function Results({
   changeOutcome,
   record,
   openHistory,
+  fixed,
+  pin,
 }: {
   players: Player[];
   results: ResultMap;
@@ -41,150 +54,160 @@ export function Results({
   changeOutcome: (id: string, outcome: MatchOutcome) => void;
   record: (id: string) => void;
   openHistory: (id: string) => void;
+  fixed: string[];
+  pin: (id: string) => void;
 }) {
-  const reducedMotion = useReducedMotion();
-  const [revealed, setRevealed] = useState<string | null>(null);
+  const count = players.length;
+  const active = count - fixed.length;
+  const dense = count > 4;
   return (
     <>
       <header className="topbar">
         <Back onClick={back} />
         <h1 className="nav-title">抽選結果</h1>
-        <span className="round" aria-label={`Round ${round}`}>
-          <span>ROUND</span>
-          <b><AnimatedNumber value={round} format={(value) => String(Math.round(value)).padStart(2, '0')} /></b>
-        </span>
-        {players.length === 1 && (
-          <button className="results-history" onClick={() => openHistory(players[0].id)}>
-            履歴
-          </button>
-        )}
-      </header>
-      <main className="results-main" id="main-content">
-        <div className="draw-rules">
-          <span>{players.length}人で抽選</span>
-          <span>前回除外 {excludePrevious ? 'ON' : 'OFF'}</span>
+        <small>前回除外 {excludePrevious ? 'ON' : 'OFF'}</small>
+        <div className="round">
+          ROUND{' '}
+          <b>
+            <AnimatedNumber value={round} format={(x) => String(Math.round(x)).padStart(2, '0')} />
+          </b>
         </div>
-        <div
-          className="result-grid"
-          key={round}
-          data-count={players.length}
-          data-density={players.length > 4 ? 'compact' : 'regular'}
-          data-scroll={players.length > 10 || undefined}
-        >
-          {players.map((p, i) => {
-            const f = fighterById[results[p.id]];
-            if (!f) return null;
-            const totals = tally(recordsForDay(records, p.id, day, f.id));
-            const currentRecord = records.find((r) => r.id === recordIds[p.id]);
-            return (
-              <motion.article
-                key={p.id}
-                initial={reducedMotion ? false : { opacity: 0, y: 24, rotateX: 10 }}
-                animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                transition={{
-                  duration: 0.22,
-                  ease: [0.22, 0.9, 0.28, 1],
-                  delay: reducedMotion ? 0 : Math.min(i, 5) * 0.045,
-                }}
-                className={`result-card ${rerolling === p.id ? 'rerolling' : ''}`}
-                data-outcome={currentRecord?.outcome ?? 'unrecorded'}
-              >
-                <div className="result-seat">
-                  <span>{i + 1}P</span>
-                  <strong>{p.name}</strong>
-                </div>
+      </header>
+      <main
+        className="match-grid"
+        id="main-content"
+        data-count={count}
+        data-dense={dense}
+        style={{ '--rows': Math.min(5, Math.ceil(count / 2)) } as React.CSSProperties}
+      >
+        {players.map((p, i) => {
+          const f = fighterById[results[p.id]];
+          const entry = records.find((r) => r.id === recordIds[p.id]);
+          if (!entry || !f) return null;
+          const held = fixed.includes(p.id);
+          const today = recordsForDay(records, p.id, day);
+          const stats = tally(today.filter((r) => r.fighterId === f.id));
+          const recent = today.filter((r) => r.outcome).slice(-5);
+          const previousDay = gameDay(entry.at) !== day;
+          return (
+            <article
+              key={p.id}
+              className="result-card"
+              data-held={held}
+              data-outcome={entry.outcome ?? 'open'}
+            >
+              <header>
                 <button
-                  className="result-face"
-                  aria-label={`${p.name}：${f.name}。再抽選を表示`}
-                  aria-expanded={revealed === p.id}
-                  onClick={() => setRevealed(revealed === p.id ? null : p.id)}
+                  onClick={() => openHistory(p.id)}
                   disabled={busy}
+                  aria-label={p.name + 'の履歴'}
                 >
-                  <span className="result-english" aria-hidden="true">
-                    {f.english}
-                  </span>
-                  <span className="result-disc" aria-hidden="true" />
-                  <motion.span
-                    className="result-art"
-                    key={f.id}
-                    initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.24 }}
-                  >
-                    <FighterArt fighter={f} />
-                  </motion.span>
-                  <span className="result-label">
-                    <span className="result-series">{f.english}</span>
-                    <strong>{f.name}</strong>
-                    <span className="result-daily">
-                      <b>
-                        {players.length > 4 ? '' : '今日 '}
-                        <em><AnimatedNumber value={totals.draws} /></em>回
-                      </b>
-                      <span>
-                        <em><AnimatedNumber value={totals.wins} /></em>勝 <em><AnimatedNumber value={totals.losses} /></em>敗
-                      </span>
-                      <b className="result-lifetime">
-                        累計 <AnimatedNumber value={playerPoints(records, p.id)} format={formatPoints} />
-                      </b>
-                    </span>
-                  </span>
-                  <span className="result-tap" aria-hidden="true">
-                    <ArrowsClockwise size={13} />
-                    再抽選
-                  </span>
+                  <b>{i + 1}P</b>
+                  <strong>{p.name}</strong>
+                  <ClockCounterClockwise />
                 </button>
-                {currentRecord && (
-                  <div className="result-outcome">
-                    {players.length === 1 && (
-                      <span>
-                        {gameDay(currentRecord.at) === day ? 'この試合の結果' : '前の対戦日の結果'}
-                      </span>
-                    )}
-                    <OutcomeButtons record={currentRecord} change={changeOutcome} disabled={busy} />
-                    <button
-                      className="result-correct"
-                      onClick={() => record(currentRecord.id)}
-                      aria-label={`${p.name}の勝敗・ポイントの詳細`}
-                    >
-                      詳細
-                    </button>
-                  </div>
-                )}
-                {revealed === p.id && (
+                {count > 1 && (
                   <button
-                    className="reroll-button"
+                    aria-label={p.name + 'を固定'}
+                    aria-pressed={held}
                     disabled={busy}
-                    onClick={() => {
-                      setRevealed(null);
-                      reroll(p.id);
-                    }}
+                    onClick={() => pin(p.id)}
                   >
-                    <ArrowsClockwise size={17} />
-                    この人だけもう一度
-                    <ArrowRight size={17} />
+                    {held ? <LockSimple weight="fill" /> : <LockSimpleOpen />}
+                    <span>{held ? '固定中' : '固定'}</span>
                   </button>
                 )}
-              </motion.article>
-            );
-          })}
-        </div>
+              </header>
+              <div className="match-face" key={entry.id} aria-busy={rerolling === p.id}>
+                <div className="match-art">
+                  <FighterArt fighter={f} />
+                </div>
+                <div className="result-label">
+                  <small>{f.english}</small>
+                  <strong>{f.name}</strong>
+                  <div className="today-line">
+                    今日{' '}
+                    <b>
+                      <AnimatedNumber value={stats.draws} />
+                    </b>
+                    回{' '}
+                    <span>
+                      <b>
+                        <AnimatedNumber value={stats.wins} />
+                      </b>
+                      勝{' '}
+                      <b>
+                        <AnimatedNumber value={stats.losses} />
+                      </b>
+                      敗
+                    </span>
+                  </div>
+                  <div className="score-line">
+                    <span>
+                      累計{' '}
+                      <AnimatedNumber value={playerPoints(records, p.id)} format={formatPoints} />
+                    </span>
+                    {!!entry.outcome && (
+                      <b key={entry.outcome + recordPoints(entry)} role="status">
+                        {formatPoints(recordPoints(entry))}
+                      </b>
+                    )}
+                  </div>
+                  {recent.length > 0 && (
+                    <div className="recent">
+                      <span>直近</span>
+                      {recent.map((r) => (
+                        <i key={r.id} data-win={r.outcome === 'win'}>
+                          {r.outcome === 'win' ? '勝' : '敗'}
+                        </i>
+                      ))}
+                    </div>
+                  )}
+                  {previousDay && <span className="day-note">過去の記録</span>}
+                </div>
+                {count > 1 && (
+                  <button
+                    className="roll-one"
+                    aria-label={p.name + 'だけ再抽選'}
+                    disabled={held || busy}
+                    onClick={() => reroll(p.id)}
+                  >
+                    <ArrowsClockwise />
+                    <span>再抽選</span>
+                  </button>
+                )}
+              </div>
+              <footer>
+                {held ? (
+                  <button className="unpin" onClick={() => pin(p.id)} disabled={busy}>
+                    <LockSimple />
+                    固定を解除
+                  </button>
+                ) : (
+                  <>
+                    <OutcomeButtons record={entry} change={changeOutcome} disabled={busy} />
+                    <button
+                      onClick={() => record(entry.id)}
+                      disabled={busy}
+                      aria-label={p.name + 'の勝敗・ポイントの詳細'}
+                    >
+                      <SlidersHorizontal />
+                      <span>詳細</span>
+                    </button>
+                  </>
+                )}
+              </footer>
+            </article>
+          );
+        })}
       </main>
-      <footer className="dock result-dock">
+      <footer className="match-dock">
         <button className="text-button" onClick={back} disabled={busy}>
           メンバー変更
         </button>
-        <button
-          className="primary"
-          disabled={busy}
-          onClick={() => {
-            setRevealed(null);
-            again();
-          }}
-        >
-          <ArrowsClockwise size={21} />
-          もう一度抽選
-          <ArrowRight size={20} />
+        <button className="primary" disabled={busy || !active} onClick={again}>
+          <ArrowsClockwise size={22} />
+          {!active ? '全員固定中' : fixed.length ? active + '人を再抽選' : 'もう一度抽選'}
         </button>
       </footer>
     </>

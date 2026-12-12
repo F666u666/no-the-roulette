@@ -70,12 +70,21 @@ export function MatchRecordDialog({
           <small>{gameDay(record.at)} 18時からの集計</small>
         </div>
       </div>
-      <p>
-        このキャラで対戦した1試合の結果を選んでください
-        <br />
-        押し直すと訂正できます
-      </p>
+
       <OutcomeButtons record={record} change={change} />
+      <div className="quick-bonus" aria-label="ボーナスの一括設定">
+        <button onClick={() => changeBonus(record.id, normalBonus)}>通常</button>
+        <button onClick={() => changeBonus(record.id, { ...normalBonus, kills: 'eight' })}>
+          8キル ×3
+        </button>
+        <button
+          onClick={() =>
+            changeBonus(record.id, { ...normalBonus, kills: 'eight', eightStocks: true })
+          }
+        >
+          8キル＋8機 ×6
+        </button>
+      </div>
       <fieldset className="match-bonuses">
         <legend>この試合に適用するボーナス</legend>
         <label>
@@ -134,18 +143,6 @@ export function MatchRecordDialog({
         </label>
         <small>自滅は通常倍率の2倍を減点します。8キルの条件なら−6ptです</small>
       </fieldset>
-      <div className="match-point-preview" aria-live="polite">
-        <span>
-          1 × {bonusMultiplier(bonus)}
-          {bonus.selfDestruct && ' × −2'}
-          <small>
-            {bonus.selfDestruct ? '自滅は勝敗にかかわらず減点' : '勝ちなら加点 / 負けなら減点'}
-          </small>
-        </span>
-        <strong>
-          {record.outcome === null ? '勝敗未記録' : formatPoints(recordPoints(record))}
-        </strong>
-      </div>
       {teammates.length > 0 && (
         <details className="team-match-record">
           <summary>同じチームの人にも反映</summary>
@@ -183,9 +180,23 @@ export function MatchRecordDialog({
       >
         未記録に戻す
       </button>
-      <button className="primary" onClick={close}>
-        閉じる
-      </button>
+      <div className="match-confirm">
+        <div className="match-point-preview" aria-live="polite">
+          <span>
+            1 × {bonusMultiplier(bonus)}
+            {bonus.selfDestruct && ' × −2'}
+            <small>
+              {bonus.selfDestruct ? '自滅は勝敗にかかわらず減点' : '勝ちなら加点 / 負けなら減点'}
+            </small>
+          </span>
+          <strong>
+            {record.outcome === null ? '勝敗未記録' : formatPoints(recordPoints(record))}
+          </strong>
+        </div>
+        <button className="primary" onClick={close}>
+          完了
+        </button>
+      </div>
     </Dialog>
   );
 }

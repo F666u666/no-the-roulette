@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
 import { useReducedMotion } from 'motion/react';
-import { DRAW_REVEAL_MS, DrawSequence } from './components/DrawSequence';
+import { appendRound, getSpeed, speeds, preference, remember } from './services/session';
+import { DrawSequence } from './components/DrawSequence';
 import type {
   AppData,
   Results as ResultMap,
@@ -27,12 +28,7 @@ import { History } from './screens/History';
 import { HistoryHome } from './screens/HistoryHome';
 import { MatchRecordDialog } from './components/MatchRecord';
 import { useGameDay } from './hooks/useGameDay';
-import {
-  createDrawRecords,
-  setRecordOutcome,
-  setRecordBonus,
-  applyMatchToPlayers,
-} from './services/drawHistory';
+import { setRecordOutcome, setRecordBonus, applyMatchToPlayers } from './services/drawHistory';
 import {
   SharePlayerDialog,
   ReadPlayerLinkDialog,
@@ -59,7 +55,7 @@ export default function App() {
   if (store.loadError)
     return (
       <div className="boot">
-        <span className="boot-mark">脳汁</span>
+        <span className="boot-mark">脳THEルーレット</span>
         <h1>データを開けませんでした</h1>
         <p>{store.loadError}</p>
         <button className="primary" onClick={() => location.reload()}>
@@ -70,8 +66,8 @@ export default function App() {
   if (!store.data)
     return (
       <div className="boot" role="status">
-        <span className="boot-mark">脳汁</span>
-        <p>READY…</p>
+        <span className="boot-mark">脳THEルーレット</span>
+        <p>読み込み中…</p>
       </div>
     );
   return (
@@ -100,6 +96,16 @@ function Game({
       data.players.find((p) => !p.candidates.length);
     return draft ? { kind: 'editor', id: draft.id } : { kind: 'members' };
   });
+  const [dark, setDark] = useState(() => preference('theme') === 'dark');
+  const [speed, setSpeed] = useState(getSpeed);
+  const [fixed, setFixed] = useState<string[]>([]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', dark ? '#0d151f' : '#e5eef8');
+    remember('theme', dark ? 'dark' : 'light');
+  }, [dark]);
   const [results, setResults] = useState<ResultMap>({});
   const [resultRecordIds, setResultRecordIds] = useState<Record<string, string>>({});
   const [recordingId, setRecordingId] = useState<string | null>(null);
@@ -117,7 +123,12 @@ function Game({
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const reducedMotion = useReducedMotion();
-  const [sequence, setSequence] = useState<{ candidates: string[]; winner: string } | null>(null);
+  const [sequence, setSequence] = useState<{
+    candidates: string[];
+    winner: string;
+    duration: number;
+    playerName: string;
+  } | null>(null);
   const locked = useRef(false);
   const [rerolling, setRerolling] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -152,13 +163,13 @@ function Game({
   const selected = data.players.filter((p) => data.selected.includes(p.id));
   const player = 'id' in screen ? data.players.find((p) => p.id === screen.id) : undefined;
   const sound = () => update((d) => ({ ...d, sound: !d.sound }));
-  const beginSequence = (candidates: string[], winner: string) => {
-    if (reducedMotion) {
+  const beginSequence = (candidates: string[], winner: string, playerName: string) => {
+    if (reducedMotion || !speeds[speed]) {
       lock(0);
       return;
     }
-    setSequence({ candidates, winner });
-    lock(DRAW_REVEAL_MS);
+    setSequence({ candidates, winner, playerName, duration: speeds[speed] });
+    lock(speeds[speed]);
   };
   const lock = (ms: number) => {
     locked.current = true;
@@ -170,11 +181,20 @@ function Game({
       setSequence(null);
     }, ms);
   };
-  const start = (kind: 'draw' | 'reroll' = 'draw') => {
-    if (locked.current || !selected.length) return;
+  const start = (kind: 'draw' | 'reroll' = 'draw', only?: string) => {
+    if (locked.current) return;
+    const active =
+      kind === 'draw'
+        ? selected
+        : selected.filter((p) => !fixed.includes(p.id) && (!only || p.id === only));
+    if (!active.length) return;
+    const lead = active[0];
     let next: ResultMap | null;
     try {
-      next = drawAll(selected, data.excludePrevious);
+      if (only) {
+        const id = drawOne(lead, data.excludePrevious);
+        next = id ? { [lead.id]: id } : null;
+      } else next = drawAll(active, data.excludePrevious);
     } catch (e) {
       if (!(e instanceof LotteryCapacityError)) throw e;
       setError(e.message);
@@ -182,50 +202,27 @@ function Game({
     }
     if (!next) {
       setError(
-        '重複なしで割り当てられません。候補を増やすか「前回キャラを除外」をOFFにしてください。',
+        active.length === 1
+          ? '抽選できる候補がありません。候補を増やすか前回除外をOFFにしてください。'
+          : '重複なしで割り当てられません。候補を増やすか前回除外をOFFにしてください。',
       );
       return;
     }
-    const records = createDrawRecords(selected, next, data.excludePrevious, kind, Date.now());
-    setResultRecordIds(Object.fromEntries(records.map((r) => [r.playerId, r.id])));
-    playSound('start', data.sound);
-    beginSequence(selected[0].candidates, next[selected[0].id]);
-    setResults(next);
-    setRound((r) => r + 1);
-    update((d) => ({
-      ...d,
-      players: d.players.map((p) => (next[p.id] ? { ...p, lastFighter: next[p.id] } : p)),
-      drawHistory: [...d.drawHistory, ...records],
-    }));
-    setScreen({ kind: 'results' });
-  };
-  const reroll = (id: string) => {
-    if (locked.current) return;
-    const p = data.players.find((p) => p.id === id)!;
-    const next = drawOne(p, data.excludePrevious);
-    if (!next) {
-      setError(
-        '再抽選できる候補がありません。候補を増やすか、メンバー画面で前回キャラ除外をOFFにしてください。',
-      );
-      return;
-    }
-    const records = createDrawRecords(
-      [p],
-      { [id]: next },
-      data.excludePrevious,
-      'reroll',
-      Date.now(),
+    const fresh = kind === 'draw';
+    const { next: updated, ids } = appendRound(data, active, next, kind, Date.now());
+    if (fresh) setFixed([]);
+    setResultRecordIds(fresh ? ids : { ...resultRecordIds, ...ids });
+    setResults(fresh ? next : { ...results, ...next });
+    playSound(fresh ? 'start' : 'reroll', data.sound);
+    beginSequence(
+      lead.candidates.filter((id) => !data.excludePrevious || id !== lead.lastFighter),
+      next[lead.id],
+      lead.name,
     );
-    setResultRecordIds((ids) => ({ ...ids, [id]: records[0].id }));
-    playSound('reroll', data.sound);
-    beginSequence(p.candidates, next);
-    setRerolling(id);
-    setResults((r) => ({ ...r, [id]: next }));
-    update((d) => ({
-      ...d,
-      players: d.players.map((p) => (p.id === id ? { ...p, lastFighter: next } : p)),
-      drawHistory: [...d.drawHistory, ...records],
-    }));
+    if (only) setRerolling(lead.id);
+    else setRound((r) => r + 1);
+    update(() => updated);
+    if (fresh) setScreen({ kind: 'results' });
   };
   const edit = (id: string) => {
     update((d) => ({ ...d, editingPlayer: id }));
@@ -246,6 +243,14 @@ function Game({
     <div className={`app-shell screen-${screen.kind} ${screen.kind === 'editor' ? 'wide' : ''}`}>
       {screen.kind === 'members' && (
         <Members
+          dark={dark}
+          theme={() => setDark(!dark)}
+          selectAll={() =>
+            update((d) => ({
+              ...d,
+              selected: d.selected.length === d.players.length ? [] : d.players.map((p) => p.id),
+            }))
+          }
           data={data}
           busy={busy}
           toggle={(id) => {
@@ -278,7 +283,11 @@ function Game({
           excludePrevious={data.excludePrevious}
           busy={busy}
           rerolling={rerolling}
-          reroll={reroll}
+          reroll={(id) => start('reroll', id)}
+          fixed={fixed}
+          pin={(id) =>
+            setFixed((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+          }
           again={() => start('reroll')}
           back={() => {
             if (!locked.current) setScreen({ kind: 'members' });
@@ -287,6 +296,27 @@ function Game({
       )}
       {screen.kind === 'settings' && (
         <Settings
+          dark={dark}
+          theme={() => setDark(!dark)}
+          speed={speed}
+          setSpeed={(value) => {
+            remember('speed', value);
+            setSpeed(value);
+          }}
+          restore={(value) => {
+            update(() => value);
+            setResults({});
+            setResultRecordIds({});
+            setFixed([]);
+            setRound(0);
+            setScreen(
+              value.editingPlayer
+                ? { kind: 'editor', id: value.editingPlayer }
+                : { kind: 'members' },
+            );
+            setNotice('バックアップを読み込みました');
+            later(() => setNotice(''), 2300);
+          }}
           data={data}
           back={() => setScreen({ kind: 'members' })}
           add={() => setModal('add')}
@@ -312,6 +342,7 @@ function Game({
       )}
       {screen.kind === 'history' && player && (
         <History
+          excludePrevious={data.excludePrevious}
           player={player}
           records={data.drawHistory}
           day={day}
@@ -337,6 +368,9 @@ function Game({
           teammates={data.drawHistory.filter(
             (r) =>
               r.id !== recording.id &&
+              !(
+                Object.values(resultRecordIds).includes(recording.id) && fixed.includes(r.playerId)
+              ) &&
               r.playerId !== recording.playerId &&
               (Object.values(resultRecordIds).includes(recording.id)
                 ? Object.values(resultRecordIds).includes(r.id)

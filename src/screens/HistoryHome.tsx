@@ -1,3 +1,6 @@
+import { portraitFor } from '../data/portraits';
+import { FighterArt } from '../components/Art';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { CaretRight } from '@phosphor-icons/react';
 import type { DrawRecord, Player } from '../models/types';
 import { Back } from '../components/Primitives';
@@ -28,17 +31,20 @@ export function HistoryHome({
           名前を選ぶと抽選順や過去の記録を確認できます
         </p>
         <div className="history-player-list">
-          {players.map((p) => {
+          {players.map((p, i) => {
             const today = tally(recordsForDay(records, p.id, day));
             return (
               <button key={p.id} onClick={() => open(p.id)}>
+                {portraitFor(p, i) && <FighterArt portrait fighter={portraitFor(p, i)} />}
                 <span>
                   <strong>{p.name}</strong>
                   <small>
                     今日 {today.draws}回 / {today.wins}勝 {today.losses}敗
                   </small>
                 </span>
-                <b>累計 {formatPoints(playerPoints(records, p.id))}</b>
+                <b>
+                  累計 <AnimatedNumber value={playerPoints(records, p.id)} format={formatPoints} />
+                </b>
                 <CaretRight size={17} />
               </button>
             );

@@ -51,6 +51,7 @@ export function applyMatchToPlayers(
   );
 }
 export function formatPoints(points: number): string {
+  points = Math.round(points * 2) / 2;
   return `${points > 0 ? '+' : points < 0 ? '−' : ''}${Math.abs(points)}pt`;
 }
 /** Lifetime score is derived from all saved matches, never the current game day. */

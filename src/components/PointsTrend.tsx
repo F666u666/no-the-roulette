@@ -1,42 +1,46 @@
-import { useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { formatPoints } from '../services/drawHistory';
-
-const width = 520;
-const height = 110;
-const pad = 8;
-
-export function PointsTrend({ points }: { points: number[] }) {
-  const line = useRef<HTMLCanvasElement>(null);
-  const low = Math.min(0, ...points);
-  const high = Math.max(0, ...points);
-  const y = height - pad - (0 - low) / (high - low || 1) * (height - 2 * pad);
-
-  useEffect(() => {
-    const context = line.current?.getContext('2d');
-    if (!context) return;
-    context.clearRect(0, 0, width, height);
-    context.lineJoin = 'round';
-    context.lineCap = 'round';
-    context.lineWidth = 3;
-    context.strokeStyle = '#315a78';
-    context.beginPath();
-    points.forEach((point, index) => {
-      const x = pad + index * (width - 2 * pad) / (points.length - 1);
-      const heightAtPoint = y - point * (height - 2 * pad) / (high - low || 1);
-      if (index === 0) context.moveTo(x, heightAtPoint);
-      else context.lineTo(x, heightAtPoint);
-    });
-    context.stroke();
-  }, [points, y, high, low]);
-
+import type { Stats } from '../services/stats';
+import { fighterById } from '../data/fighters';
+export function PointsTrend({ stats }: { stats: Stats }) {
+  const { progression: points, matches, peak } = stats;
+  const [cursor, seek] = useState<number | null>(null);
+  const i = Math.min(cursor ?? matches.length, matches.length);
+  const low = points.reduce((m, v) => Math.min(m, v), 0);
+  const y = (n: number) => 100 - (90 * (n - low)) / (peak - low || 1);
+  const x = (n: number) => 10 + (480 * n) / matches.length;
+  const label = i ? i + '戦目 ' + fighterById[matches[i - 1].fighterId].name : '開始時';
   return (
     <figure className="points-trend">
-      <figcaption>この対戦日のポイント推移</figcaption>
+      <figcaption>
+        <span>{label}</span>
+        <strong>{formatPoints(points[i])}</strong>
+      </figcaption>
       <div className="points-trend-plot">
-        <span className="points-trend-zero" style={{ top: `${y / height * 100}%` }} aria-hidden="true" />
-        <canvas ref={line} width={width} height={height} role="img"
-          aria-label={`0ポイントから${formatPoints(points.at(-1) ?? 0)}までの推移`} />
+        <svg viewBox="0 0 500 110" preserveAspectRatio="none" aria-hidden="true">
+          <path d={'M10 ' + y(0) + 'H490'} stroke="var(--line)" strokeDasharray="4 4" />
+          <polyline
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            points={points.map((n, j) => x(j) + ',' + y(n)).join(' ')}
+          />
+          <path d={'M' + x(i) + ' 0V110'} stroke="currentColor" opacity=".3" />
+          <circle r="6" cx={x(i)} cy={y(points[i])} fill="currentColor" />
+        </svg>
+        <input
+          type="range"
+          aria-label="試合ごとのポイント推移"
+          aria-valuetext={label + ' ' + formatPoints(points[i])}
+          min={0}
+          max={matches.length}
+          value={i}
+          onChange={(e) => seek(Number(e.target.value))}
+        />
       </div>
+      <small>左右になぞって確認 / 最高 {formatPoints(peak)}</small>
     </figure>
   );
 }

@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#e6edf3"/><path d="M0 400L400 0h112v90L90 512H0z" fill="#8099af" opacity=".7"/><rect x="47" y="47" width="418" height="418" rx="86" fill="#30495d"/><text x="256" y="325" fill="#e6edf3" text-anchor="middle" font-family="Hiragino Sans,Hiragino Kaku Gothic ProN,sans-serif" font-weight="900" font-size="174" letter-spacing="-12">脳汁</text><path d="M145 359h222" stroke="#e6edf3" stroke-width="10"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#193956"/>
+  <path d="M0 0H430L78 512H0Z" fill="#28577e"/>
+  <g transform="translate(58 58) scale(11)">
+    <circle cx="18" cy="18" r="14" fill="none" stroke="#ebf6ff" stroke-width="4.6" stroke-dasharray="58 8 14 8" transform="rotate(-44 18 18)"/>
+    <path d="M28 7 22 21 8 28 14 14Z" fill="#a2d4ff"/>
+    <path d="M28 7 22 21 14 14Z" fill="white"/>
+    <circle cx="18" cy="18" r="2.5" fill="#193956"/>
+  </g>
+</svg>

@@ -1,6 +1,8 @@
+import { Backup } from '../components/Backup';
+import { speeds, type Speed } from '../services/session';
 import { isStandalone } from '../data/assetUrl';
 import { FighterArt } from '../components/Art';
-import { fighterById } from '../data/fighters';
+import { portraitFor } from '../data/portraits';
 import { Plus, CaretRight, CloudCheck, DownloadSimple } from '@phosphor-icons/react';
 import type { AppData } from '../models/types';
 import { Back, Switch } from '../components/Primitives';
@@ -14,6 +16,11 @@ export function Settings({
   pwa,
   update,
   readLink,
+  dark,
+  theme,
+  speed,
+  setSpeed,
+  restore,
 }: {
   data: AppData;
   back: () => void;
@@ -23,6 +30,11 @@ export function Settings({
   pwa: PwaStatus;
   update: () => void;
   readLink: () => void;
+  dark: boolean;
+  theme: () => void;
+  speed: Speed;
+  setSpeed: (s: Speed) => void;
+  restore: (d: AppData) => void;
 }) {
   return (
     <>
@@ -45,12 +57,10 @@ export function Settings({
           共有リンクを読み込む
         </button>
         <div className="settings-grid">
-          {data.players.map((p) => (
+          {data.players.map((p, i) => (
             <button className="settings-card" key={p.id} onClick={() => detail(p.id)}>
               <span className="settings-avatar">
-                {fighterById[p.lastFighter || p.candidates[0]] && (
-                  <FighterArt fighter={fighterById[p.lastFighter || p.candidates[0]]} portrait />
-                )}
+                {portraitFor(p, i) && <FighterArt fighter={portraitFor(p, i)} portrait />}
               </span>
               <div className="settings-card-label">
                 <strong>{p.name}</strong>
@@ -62,7 +72,18 @@ export function Settings({
           ))}
         </div>
         <section className="preferences">
+          <h2>表示とサウンド</h2>
+          <Switch label="ダークモード" checked={dark} onChange={theme} />
           <Switch label="効果音" checked={data.sound} onChange={sound} />
+          <h3>抽選演出</h3>
+          <div className="segments">
+            {(Object.keys(speeds) as Speed[]).map((s) => (
+              <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+          <Backup data={data} restore={restore} />
           <div className="pwa-status">
             <CloudCheck size={19} />
             <span>
@@ -82,7 +103,7 @@ export function Settings({
           <details className="fairness-note">
             <summary>抽選のしくみ</summary>
             <p>
-              全員同時の抽選では、選んだ候補から重複しない組み合わせを同じ確率で選びます。個別の再抽選は、他の人の表示キャラに関係なく選びます。前回除外がONなら、本人の直前のキャラだけ外します。
+              固定した人は抽選から外れます。残りの人を同時に抽選するときは、選んだ候補から重複しない組み合わせを同じ確率で選びます。個別の再抽選は、他の人の表示キャラに関係なく選びます。前回除外がONなら、本人の直前のキャラだけ外します。
             </p>
             <p>
               1人・候補40体・前回除外OFFなら各2.5%。ONで直前の1体を除く場合は、残り39体から各約2.56%です。複数人で候補が異なる場合は、重複を避ける条件によって1体ごとの確率も変わります。
@@ -97,8 +118,12 @@ export function Settings({
               Safariの共有メニューから「ホーム画面に追加」を選びます。オフラインの準備完了後は、通信なしで遊べます。
             </p>
           </details>
-          {!isStandalone() && <p><a href="/effects/index.html">演出プレビュー</a></p>}
-          <p className="local-note">この端末に自動保存</p>
+          {!isStandalone() && (
+            <p>
+              <a href="/effects/index.html">演出プレビュー</a>
+            </p>
+          )}
+          <p className="local-note">脳THEルーレット 3.0.0 · この端末に自動保存</p>
         </section>
       </main>
     </>

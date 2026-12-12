@@ -6,8 +6,8 @@ import './styles/app.css';
 import './styles/lobby.css';
 import './styles/history.css';
 import './styles/stage.css';
-import './styles/home.css';
 import './styles/art-direction.css';
+import './styles/home.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <MotionConfig reducedMotion="user">
