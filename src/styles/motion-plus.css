@@ -1,0 +1,166 @@
+/* Motion-plus: springy tactile feedback, CTA shimmer, aurora light
+   on the draw stage, masked title reveal and staggered member rows.
+   Transform/opacity only, so everything stays on the GPU path. */
+
+/* --- Spring press on every button (spec: scale .96, spring feel) --- */
+button {
+  transition:
+    scale 120ms cubic-bezier(0.22, 0.9, 0.28, 1),
+    translate 120ms cubic-bezier(0.22, 0.9, 0.28, 1);
+}
+button:not(:disabled):active {
+  scale: 0.97;
+  translate: 0 1px;
+  transform: translateY(0);
+}
+
+/* --- Shimmer sweep on the main draw CTA --- */
+.launch .start {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.launch .start::after {
+  content: '';
+  position: absolute;
+  inset: -12% auto -12% 0;
+  width: 34%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  transform: translateX(-220%) skewX(-18deg);
+  animation: shimmer-sweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) 0.1s 1;
+  pointer-events: none;
+}
+.launch .start:disabled::after {
+  animation: none;
+  opacity: 0;
+}
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-220%) skewX(-18deg);
+  }
+  34% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(420%) skewX(-18deg);
+  }
+}
+
+/* --- Aurora blobs breathing behind the draw stage --- */
+.draw-stage::before,
+.draw-stage::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  filter: blur(56px);
+  pointer-events: none;
+}
+.draw-stage::before {
+  width: 340px;
+  height: 340px;
+  top: -110px;
+  left: -90px;
+  background: radial-gradient(circle, rgba(38, 132, 255, 0.4), transparent 65%);
+  animation: aurora-drift-a 17s ease-in-out infinite alternate;
+}
+.draw-stage::after {
+  width: 380px;
+  height: 380px;
+  right: -110px;
+  bottom: -130px;
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.34), transparent 65%);
+  animation: aurora-drift-b 21s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift-a {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(64px, 42px) scale(1.18);
+  }
+}
+@keyframes aurora-drift-b {
+  from {
+    transform: translate(0, 0) scale(1.12);
+  }
+  to {
+    transform: translate(-58px, -48px) scale(0.96);
+  }
+}
+
+/* --- Masked rise for the lobby hero title --- */
+.cover-type span,
+.cover-type strong {
+  animation: title-rise 0.85s cubic-bezier(0.22, 0.9, 0.28, 1) both;
+}
+.cover-type strong + strong {
+  animation-delay: 28ms;
+}
+@keyframes title-rise {
+  from {
+    opacity: 0;
+    transform: translateY(52%);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+/* --- Staggered member rows --- */
+.lineup-list .member-card {
+  animation: row-arrival 0.2s cubic-bezier(0.22, 0.9, 0.28, 1) both;
+}
+.lineup-list .member-card:nth-child(2) {
+  animation-delay: 14ms;
+}
+.lineup-list .member-card:nth-child(3) {
+  animation-delay: 28ms;
+}
+.lineup-list .member-card:nth-child(4) {
+  animation-delay: 42ms;
+}
+.lineup-list .member-card:nth-child(5) {
+  animation-delay: 56ms;
+}
+.lineup-list .member-card:nth-child(6) {
+  animation-delay: 70ms;
+}
+.lineup-list .member-card:nth-child(7) {
+  animation-delay: 84ms;
+}
+.lineup-list .member-card:nth-child(8) {
+  animation-delay: 98ms;
+}
+.lineup-list .member-card:nth-child(9) {
+  animation-delay: 112ms;
+}
+.lineup-list .member-card:nth-child(10) {
+  animation-delay: 126ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch .start::after,
+  .draw-stage::before,
+  .draw-stage::after,
+  .cover-type span,
+  .cover-type strong,
+  .lineup-list .member-card {
+    animation: none;
+  }
+  button {
+    transition: none;
+  }
+  button:not(:disabled):active {
+    scale: 1;
+    translate: 0 0;
+  }
+}

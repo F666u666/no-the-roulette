@@ -1,3 +1,5 @@
+import { DrawStage, type DrawStageEntry } from './components/DrawStage';
+import { primeCeremony } from './services/ceremonySound';
 import { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
 import { useReducedMotion } from 'motion/react';
@@ -123,6 +125,12 @@ function Game({
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const reducedMotion = useReducedMotion();
+  const [stage, setStage] = useState<DrawStageEntry[] | null>(null);
+  const finishStage = () => {
+    setStage(null);
+    locked.current = false;
+    setBusy(false);
+  };
   const [sequence, setSequence] = useState<{
     candidates: string[];
     winner: string;
@@ -214,11 +222,25 @@ function Game({
     setResultRecordIds(fresh ? ids : { ...resultRecordIds, ...ids });
     setResults(fresh ? next : { ...results, ...next });
     playSound(fresh ? 'start' : 'reroll', data.sound);
-    beginSequence(
-      lead.candidates.filter((id) => !data.excludePrevious || id !== lead.lastFighter),
-      next[lead.id],
-      lead.name,
-    );
+    if (!only && !reducedMotion && speeds[speed]) {
+      primeCeremony(data.sound);
+      locked.current = true;
+      setBusy(true);
+      const winners = next;
+      setStage(
+        active.map((p) => ({
+          playerId: p.id,
+          playerName: p.name,
+          winner: winners[p.id],
+          candidates: p.candidates.filter((id) => !data.excludePrevious || id !== p.lastFighter),
+        })),
+      );
+    } else
+      beginSequence(
+        lead.candidates.filter((id) => !data.excludePrevious || id !== lead.lastFighter),
+        next[lead.id],
+        lead.name,
+      );
     if (only) setRerolling(lead.id);
     else setRound((r) => r + 1);
     update(() => updated);
@@ -528,6 +550,14 @@ function Game({
             </button>
           </div>
         </Dialog>
+      )}
+      {stage && (
+        <DrawStage
+          entries={stage}
+          duration={speeds[speed]}
+          soundOn={data.sound}
+          onDone={finishStage}
+        />
       )}
       {sequence && <DrawSequence {...sequence} />}
       {done && <DoneFlash />}
