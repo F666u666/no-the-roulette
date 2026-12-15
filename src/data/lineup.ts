@@ -1,5 +1,5 @@
 import { fighters as archive, fighterById as original } from './fighters';
-import { trainer, isMii, slot } from './slots';
+import { trainer, aegis, isMii, slot } from './slots';
 import type { Fighter } from '../models/types';
 
 // Slot order is dense since the editor and gallery navigate by array index.
@@ -15,7 +15,9 @@ export const fighters: Fighter[] = archive
           english: 'Pokémon Trainer',
           number: '33–35',
         }
-      : { ...f, order },
+      : f.id === aegis
+        ? { ...f, order, name: 'ホムラ／ヒカリ', english: 'Pyra / Mythra', number: '79–80' }
+        : { ...f, order },
   );
 export const fighterById: Record<string, Fighter> = {
   ...original,

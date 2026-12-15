@@ -3,12 +3,27 @@ import { assets } from '../data/assets';
 import { assetUrl } from '../data/assetUrl';
 import type { Fighter, Player } from '../models/types';
 import { fighterById as original } from '../data/fighters';
-import { trainer } from '../data/slots';
+import { trainer, aegis, aegisForms } from '../data/slots';
 
 type ArtProps = { fighter: Fighter; portrait?: boolean };
 export function FighterArt({ fighter, portrait = false }: ArtProps) {
-  // A single hit target and a single accessible name, using the same three
-  // local images as historical matches. No random choice among the three.
+  // Composite tickets have one hit target and one accessible name. Keep
+  // both original image files so old histories can still use either artwork.
+  if (fighter.id === aegis && fighter.number !== original[aegis].number)
+    return (
+      <span
+        className="fighter-art aegis-pair"
+        data-portrait={portrait}
+        data-fighter-id={aegis}
+        aria-hidden="true"
+      >
+        {aegisForms.map((id) => (
+          <span key={id}>
+            <ImageAsset fighter={original[id]} portrait={portrait} />
+          </span>
+        ))}
+      </span>
+    );
   if (fighter.id === trainer && fighter.number !== original[trainer].number)
     return (
       <span

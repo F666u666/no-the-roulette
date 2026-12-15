@@ -6,7 +6,7 @@ test('members, unique draws, individual and full rerolls, persistence', async ({
   await expect(page.locator('.member-card')).toHaveCount(10);
   await expect(page.getByRole('button', { name: '抽選する', exact: true })).toBeDisabled();
   for (const name of ['いっさ', 'ジェン', 'NO6'])
-    await page.getByRole('button', { name: new RegExp(name + '.*84') }).click();
+    await page.getByRole('button', { name: new RegExp(name + '.*83') }).click();
   await expect(page.locator('.member-card[aria-pressed=true]')).toHaveCount(3);
   await page.getByRole('button', { name: '3人で抽選する', exact: true }).click();
   await expect(page.locator('.board-seat')).toHaveCount(3);
@@ -87,7 +87,7 @@ test('installed cache reloads offline, including unused art and SE', async ({ pa
   await page.getByRole('button', { name: '設定', exact: true }).click();
   await page.locator('.player-key').first().click();
   await page.getByRole('button', { name: '候補を編集' }).click();
-  await expect(page.locator('.fighter-cell')).toHaveCount(84);
+  await expect(page.locator('.fighter-cell')).toHaveCount(83);
   await expect
     .poll(() =>
       page
@@ -140,7 +140,7 @@ test('fighter search and selected-only view preserve the candidate pool', async 
   await query.fill('');
   await expect(page.locator('.fighter-cell')).toHaveCount(88);
   await page.getByRole('button', { name: 'すべて', exact: true }).click();
-  await expect(page.locator('.fighter-cell')).toHaveCount(84);
+  await expect(page.locator('.fighter-cell')).toHaveCount(83);
   await page.getByRole('button', { name: '完了', exact: true }).click();
   await expect(page.locator('.player-credit .sr-only')).toHaveText('88');
 });
@@ -157,7 +157,7 @@ test('hold one player, record a reroll, inspect and export results', async ({ pa
   await page.getByRole('button', { name: 'ジェンの履歴' }).click();
   await page.getByRole('button', { name: '7日間' }).click();
   await page.getByRole('button', { name: '抽選の内訳' }).click();
-  await expect(page.locator('.frequency')).toHaveCount(84);
+  await expect(page.locator('.frequency')).toHaveCount(83);
   await page.getByRole('button', { name: 'シェア' }).click();
   await expect(page.getByRole('img', { name: 'ジェンの戦績画像' })).toBeVisible();
 });

@@ -1,10 +1,11 @@
 import type { Fighter } from '../models/types';
 import { getFraming } from '../data/framing';
 import { FighterArt } from './Art';
+import { aegis } from '../data/slots';
 
 // Translate in the local space of the source, so one cabinet can frame 89 poses.
 export function CloseUp({ fighter, tight = false }: { fighter: Fighter; tight?: boolean }) {
-  if (fighter.id === '33' && fighter.number === '33–35')
+  if (fighter.id === aegis || (fighter.id === '33' && fighter.number === '33–35'))
     return (
       <div className="close-up trainer-close" aria-hidden="true">
         <FighterArt fighter={fighter} portrait />

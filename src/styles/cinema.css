@@ -220,7 +220,7 @@
 .arcade:has(.stage-side[data-paint]) .cast-palette {
   background: transparent;
 }
-.arcade:has(.stage-side[data-paint]) .cast-portrait:not([data-side]) img {
+.arcade:has(.stage-side[data-paint]) .cast-portrait:not([data-side]):not(:disabled) img {
   filter: saturate(0.86) brightness(0.94);
 }
 .arcade:has(.stage-side[data-paint]) .cast-heading {

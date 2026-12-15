@@ -221,21 +221,15 @@ test('the ten-person automatic draw can be skipped at any time without leaving s
   expect(vi.mocked(playSound).mock.calls.filter(([key]) => key === 'reveal')).toEqual([]);
 });
 
-test('the gallery can preview a specific arrival, skip it and return without any gameplay changes', async () => {
+test('the gallery shows all fighters without playback actions or changes to the session', async () => {
   const before = await checkpoint();
   click('.gallery-open');
-  expect(all('.guide-strip button')).toHaveLength(84);
+  expect(all('.guide-strip button')).toHaveLength(83);
+  click('.guide-strip [aria-label="ベヨネッタ"]');
+  expect(one('.guide-figure strong').textContent).toBe('ベヨネッタ');
+  expect(all('.guide-inner header button')).toEqual([one('.guide-close')]);
+  expect(all('.demo-play,.appeal-key,.draw-stage')).toHaveLength(0);
   click('.guide-strip [aria-label="ソラ"]');
-  expect(one('.guide-figure strong').textContent).toBe('ソラ');
-  click('.demo-play');
-  expect(one('.draw-stage').dataset.mode).toBe('demo');
-  advance(1700);
-  expect(one('.splash-caption strong').textContent).toBe('ソラ');
-  advance(1700);
-  expect(all('.draw-stage')).toHaveLength(0);
-  expect(document.activeElement).toBe(one('.demo-play'));
-  click('.demo-play');
-  click('.draw-stage header button');
   expect(one('.guide-figure strong').textContent).toBe('ソラ');
   click('.guide-close');
   expect(await checkpoint()).toEqual(before);
@@ -283,20 +277,35 @@ test('one tap automatically crosses the face glint and lands on results even wit
   expect((await checkpoint()).drawHistory).toHaveLength(1);
 });
 
+async function openSaved(data: ReturnType<typeof defaultData>) {
+  act(() => root.unmount());
+  await saveData(data);
+  root = createRoot(one('#root'));
+  await act(async () => {
+    root.render(<App />);
+  });
+  await checkpoint();
+}
 test.each(['60', '63', '61'] as const)(
-  'the illustrated %s can play from the guide without recording a draw',
+  'the illustrated %s still plays on a real draw and a replay does not record again',
   async (id) => {
-    const saved = await checkpoint();
-    click('.gallery-open');
-    click('.guide-strip [aria-label="' + fighterById[id].name + '"]');
-    click('.demo-play');
+    const data = defaultData();
+    data.players[0].candidates = [id];
+    data.selected = [data.players[0].id];
+    await openSaved(data);
+    click('.start');
     advance(615);
     expect(one('.billboard').dataset.paint).toBe(id);
     expect(one('.intro-cut .iris-glint')).toBeTruthy();
     expect(one('.paint-shot img').dataset.fighterId).toBe(id);
     expect(all('.skin-layer')).toHaveLength(0);
     advance(2080);
-    expect(document.activeElement).toBe(one('.demo-play'));
+    const saved = await checkpoint();
+    expect(saved.drawHistory).toHaveLength(1);
+    click('.show-replay');
+    advance(615);
+    expect(one('.billboard').dataset.paint).toBe(id);
+    advance(2080);
     expect(await checkpoint()).toEqual(saved);
   },
 );
@@ -328,7 +337,7 @@ test('changing the settings focus and previewing an arrival cannot change a rost
 test('a real two-fighter edit, preview, draw and reroll stay inside the chosen pool', async () => {
   click('.member-card:first-child');
   click('.edit-pool');
-  expect(all('.fighter-cell')).toHaveLength(84);
+  expect(all('.fighter-cell')).toHaveLength(83);
   click('.editor-bulk button:last-child');
   expect(one('.editor-done').hasAttribute('disabled')).toBe(true);
   click('.fighter-cell[aria-label="カービィ"]');
@@ -377,7 +386,7 @@ test('the direct settings edit returns to the same player; a menu visit never ad
     await new Promise((resolve) => setTimeout(resolve, 215));
   });
   expect(one('.player-key[aria-pressed=true]').textContent).toEqual(defaultData().players[3].name);
-  expect(one('.player-credit .sr-only').textContent).toBe('83');
+  expect(one('.player-credit .sr-only').textContent).toBe('82');
   click('.player-stage .option-actions button:first-child');
   expect(one('.detail-screen .player-credit strong').textContent).toEqual(
     defaultData().players[3].name,
@@ -393,8 +402,12 @@ test('the direct settings edit returns to the same player; a menu visit never ad
 
 test('all appeal previews never draw, write scores or change user profiles', async () => {
   const saved = await checkpoint();
-  click('.gallery-open');
-  click('.appeal-key');
+  act(() => root.unmount());
+  history.replaceState(null, '', '/?appeal=60');
+  root = createRoot(one('#root'));
+  await act(async () => {
+    root.render(<App />);
+  });
   expect(one('.showcase header strong').textContent).toBe('リュウ');
   click('.pair-key');
   expect(all('.showcase-stage img')).toHaveLength(2);
@@ -407,7 +420,6 @@ test('all appeal previews never draw, write scores or change user profiles', asy
     );
   }
   click('.showcase-back');
-  click('.guide-close');
   expect(await checkpoint()).toEqual(saved);
 });
 test('a comparison deep link closes into the same saved session without drawing', async () => {
@@ -437,17 +449,17 @@ test('returning from a quick edit keeps the same player and can toggle the grid 
   const start = one('.fighter-grid').dataset.fit;
   click('.view-toggle');
   expect(one('.fighter-grid').dataset.fit).not.toBe(start);
-  expect(all('.fighter-cell[aria-pressed=true]')).toHaveLength(84);
+  expect(all('.fighter-cell[aria-pressed=true]')).toHaveLength(83);
   click('.fighter-cell:first-child');
   await act(async () => {
     one('.editor-done').click();
     await new Promise((resolve) => setTimeout(resolve, 225));
   });
   expect(one('.edit-pool').getAttribute('aria-label')).toBe(selected);
-  expect(all('.cast-portrait')).toHaveLength(83);
+  expect(all('.cast-portrait')).toHaveLength(82);
   const saved = await checkpoint();
-  expect(saved.players[0].candidates).toHaveLength(84);
-  expect(saved.players[1].candidates).toHaveLength(83);
+  expect(saved.players[0].candidates).toHaveLength(83);
+  expect(saved.players[1].candidates).toHaveLength(82);
 });
 test('the wide result sheet updates the last match only, including stacked bonuses and clearing', async () => {
   click('.member-card:first-child');
@@ -471,7 +483,7 @@ test('the wide result sheet updates the last match only, including stacked bonus
 test('trainer is a single selectable ticket from the grid through score keeping', async () => {
   click('.member-card:first-child');
   click('.edit-pool');
-  expect(all('.fighter-cell')).toHaveLength(84);
+  expect(all('.fighter-cell')).toHaveLength(83);
   expect(all('.fighter-cell[aria-label*="Mii"]')).toHaveLength(0);
   const trainer = '.fighter-cell[aria-label="ポケモントレーナー"]';
   expect(
@@ -524,4 +536,100 @@ test('simultaneous replays preserve the revealed pair and never re-draw or chang
   advance(2040);
   expect(one('.round .sr-only').textContent).toBe('01');
   expect(await checkpoint()).toEqual(saved);
+});
+
+test.each([10, 11, 40, 83])(
+  'keeps all %i registered fighters on the selection and draw screens',
+  async (size) => {
+    const data = defaultData();
+    data.players = [data.players[1], data.players[3]];
+    const actual = ['07', '12', '13', '16', '19', '36', '38', '40', '48', '59', '63'];
+    const ids = (size <= 11 ? actual : data.players[0].candidates).slice(0, size);
+    data.players.forEach((p, index) => {
+      p.candidates = [...ids];
+      p.lastFighter = ids[index + 1];
+    });
+    data.selected = data.players.map((p) => p.id);
+    await openSaved(data);
+    const lobby = () => all('.cast-portrait > .fighter-art').map((el) => el.dataset.fighterId);
+    expect(lobby()).toEqual(ids);
+    expect(one('.pool-count').textContent).toBe('登録' + size + '体対象' + (size - 1) + '体');
+    expect(one('.cast-portrait:disabled > .fighter-art').dataset.fighterId).toBe(ids[1]);
+    click('[aria-label="次の参加者の候補"]');
+    expect(lobby()).toEqual(ids);
+    expect(one('.cast-portrait:disabled > .fighter-art').dataset.fighterId).toBe(ids[2]);
+    click('.draw-options .switch-row:first-child');
+    expect(all('.cast-portrait:disabled')).toHaveLength(0);
+    expect(lobby()).toEqual(ids);
+    click('.draw-options .switch-row:first-child');
+    click('.start');
+    const rows = all('.scan');
+    expect(rows).toHaveLength(2);
+    for (const [i, row] of rows.entries()) {
+      const visible = Array.from(
+        row.querySelectorAll<HTMLElement>('.scan-track > div > .fighter-art'),
+      );
+      expect(visible.map((el) => el.dataset.fighterId)).toEqual(ids);
+      expect(row.querySelectorAll('.scan-cell')).toHaveLength(size - 1);
+      expect(row.querySelector<HTMLElement>('.scan-held > .fighter-art')!.dataset.fighterId).toBe(
+        ids[i + 1],
+      );
+      expect(row.querySelector('.scan-held')?.hasAttribute('data-step')).toBe(false);
+    }
+    advance(180);
+    const winners = all('.scan-cell.focused > .fighter-art').map((el) => el.dataset.fighterId);
+    const saved = await checkpoint();
+    expect(winners).toEqual(saved.drawHistory.map((r) => r.fighterId));
+    winners.forEach((winner, i) => expect(winner).not.toBe(ids[i + 1]));
+    advance(2250);
+    expect(all('.result-card .match-art')).toHaveLength(2);
+    click('.show-replay');
+    advance(180);
+    expect(all('.scan-cell.focused > .fighter-art').map((el) => el.dataset.fighterId)).toEqual(
+      winners,
+    );
+    expect(await checkpoint()).toEqual(saved);
+  },
+);
+
+test('every saved name and one add action are available beyond ten members', async () => {
+  const data = defaultData();
+  const extra = { ...data.players[1], id: 'extra', name: '追加テスト' };
+  data.players.push(extra);
+  await openSaved(data);
+  expect(all('.member-card strong').map((el) => el.textContent)).toEqual(
+    data.players.map((p) => p.name),
+  );
+  expect(one('.lineup-list .add-seat:last-child')).toBeTruthy();
+  click('.member-card[data-player-id="extra"]');
+  expect(one('.edit-pool').getAttribute('aria-label')).toBe('追加テストの候補を編集');
+  click('.add-seat');
+  expect(one('#player-name')).toBeTruthy();
+  click('.dialog-actions .secondary');
+  expect((await checkpoint()).players).toEqual(data.players);
+});
+
+test('Pyra and Mythra occupy one tile, one scan and one result with both pictures', async () => {
+  const data = defaultData();
+  const p = data.players[0];
+  p.candidates = ['80'];
+  data.selected = [p.id];
+  await openSaved(data);
+  const pair = '.aegis-pair';
+  expect(all('.cast-portrait')).toHaveLength(1);
+  expect(all('.cast-portrait ' + pair + ' img').map((i) => i.dataset.fighterId)).toEqual([
+    '79',
+    '80',
+  ]);
+  click('.start');
+  expect(all('.scan-cell')).toHaveLength(1);
+  advance(520);
+  expect(one('.billboard').dataset.fighter).toEqual('79');
+  expect(all('.billboard .impact-art ' + pair + ' img')).toHaveLength(2);
+  advance(2000);
+  expect(one('.result-label > strong').textContent).toBe('ホムラ／ヒカリ');
+  expect(all('.match-art ' + pair + ' img')).toHaveLength(2);
+  const saved = await checkpoint();
+  expect(saved.drawHistory).toHaveLength(1);
+  expect(saved.drawHistory[0]).toMatchObject({ fighterId: '79', candidates: ['79'] });
 });

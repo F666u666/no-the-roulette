@@ -98,7 +98,7 @@
 .scan {
   display: flex;
   flex-direction: column;
-  gap: min(5cqh, 20px);
+  gap: min(2dvmin, 12px);
   align-items: center;
   justify-content: center;
   container: rail/size;
@@ -114,9 +114,24 @@
   max-width: 100%;
   text-shadow: 0 3px 9px #000;
 }
+.scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(2.2cqw, 22px);
+  max-width: 96%;
+  flex: none;
+}
 .roll-name {
-  font-size: clamp(14px, min(5.3cqw, 22cqh), 50px);
+  font-size: clamp(12px, min(5.3cqw, 13cqh), 50px);
   line-height: 1.3;
+}
+.scan-count {
+  font-size: clamp(10px, min(3.8cqw, 7cqh), 21px);
+  color: #d9dee8;
+  white-space: nowrap;
+  border-left: 1px solid #ffffff54;
+  padding-left: min(2.2cqw, 22px);
 }
 .roll-name span,
 .splash-seat span {
@@ -133,22 +148,37 @@
   flex: none;
 }
 .scan-track {
+  --columns: var(--wide-cols);
+  --lines: var(--wide-rows);
+  --unit: min(92cqw / var(--columns), 68cqh / var(--lines), 32cqw, 48cqh);
+  --gutter: min(var(--unit) * 0.025, 4px);
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: min(0.62cqw, 6px);
-  width: 100%;
+  width: calc(var(--columns) * var(--unit) + 0.5px);
 }
-.scan-cell {
-  width: min(12.5cqw, 45cqh);
-  aspect-ratio: 0.94;
+@container rail (max-aspect-ratio: 8/5) {
+  .scan-track {
+    --columns: var(--narrow-cols);
+    --lines: var(--narrow-rows);
+  }
+}
+.scan-cell,
+.scan-held {
+  width: calc(var(--unit) - 2 * var(--gutter));
+  height: calc(var(--unit) - 2 * var(--gutter));
+  margin: var(--gutter);
+  flex: none;
   position: relative;
   clip-path: var(--cut);
   background: #80808d;
-  padding: 1px;
+  padding: min(var(--unit) * 0.035, 1px);
   transform: skew(-2deg);
 }
-.scan-cell img {
+.scan-cell img,
+.scan-held img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -156,9 +186,31 @@
   clip-path: inherit;
   filter: brightness(0.61) saturate(0.48);
 }
+.scan-held,
+.cast-portrait:disabled {
+  container-type: inline-size;
+  opacity: 1;
+  background: #757b86;
+}
+.scan-held > .fighter-art,
+.cast-portrait:disabled > .fighter-art {
+  filter: grayscale(1) brightness(0.72);
+}
+.previous-mark {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: center;
+  color: #fff;
+  background: #080b13d9;
+  font-size: min(25cqw, 17px);
+  font-weight: 700;
+  line-height: 1.33;
+  padding-bottom: 0.08em;
+  letter-spacing: 0.04em;
+}
 .scan-cell.focused {
   background: #fff;
-  padding: max(2px, 0.36cqw);
+  padding: min(4px, var(--unit) * 0.066);
   z-index: 1;
   scale: 1.11;
 }

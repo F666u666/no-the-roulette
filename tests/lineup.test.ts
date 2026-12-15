@@ -43,14 +43,16 @@ function oldLink(candidates: readonly string[]) {
   );
 }
 
-describe('84 active slots and v1 compatibility', () => {
-  it('has 84 dense entries, one trainer, no Miis, and separate Pyra and Mythra', () => {
-    expect(ids).toHaveLength(84);
+describe('83 active slots and v1 compatibility', () => {
+  it('has 83 dense entries, one trainer, a single Pyra / Mythra ticket and no Miis', () => {
+    expect(ids).toHaveLength(83);
+    expect(ids).not.toContain('80');
+    expect(active.find((f) => f.id === '79')?.name).toBe('ホムラ／ヒカリ');
     expect(tickets(old)).toEqual(ids);
-    expect(new Set(ids).size).toBe(84);
+    expect(new Set(ids).size).toBe(83);
     expect(active.every((f, i) => f.order === i)).toBe(true);
     expect(active.filter((f) => f.series === 'mii')).toHaveLength(0);
-    expect(ids).toEqual(expect.arrayContaining(['33', '79', '80', '82']));
+    expect(ids).toEqual(expect.arrayContaining(['33', '79', '82']));
     expect(active.filter((f) => f.name === 'ポケモントレーナー').map((f) => f.id)).toEqual(['33']);
   });
   it.each([
@@ -68,7 +70,7 @@ describe('84 active slots and v1 compatibility', () => {
     const p = { ...base.players[0], candidates: old };
     const individual: string[] = [];
     const together: string[] = [];
-    for (let word = 0; word < 84; word++) {
+    for (let word = 0; word < 83; word++) {
       const rng = () => word / 4294967296;
       individual.push(drawOne(p, false, rng)!);
       together.push(drawAll([p], false, rng)![p.id]);
@@ -143,5 +145,58 @@ describe('84 active slots and v1 compatibility', () => {
       expect(existsSync('public' + stagePath(id))).toBe(true);
       expect(palettes[stageFor(id)][2].split(' ')).toContain(id);
     }
+  });
+});
+
+describe('Pyra and Mythra share one ticket', () => {
+  it.each(['ホムラ', 'ひかり', 'ホムヒカ', 'Pyra', 'Mythra', 'ホムラ／ヒカリ'])(
+    'finds the same single result for %s through both old IDs',
+    (q) => {
+      expect(fighterSearch(q).map((f) => f.id)).toEqual(['79']);
+      expect(fighterSearch(q, ['80']).map((f) => f.id)).toEqual(['79']);
+    },
+  );
+  it.each([['79'], ['80'], ['79', '80'], ['80', '79']].map((ids) => ({ ids })))(
+    'restores $ids as a single candidate and applies exclusion to both forms',
+    ({ ids }) => {
+      expect(tickets(ids)).toEqual(['79']);
+      expect(readPlayerHash(oldLink(ids))?.candidates).toEqual(['79']);
+      for (const lastFighter of ['79', '80']) {
+        const p = { ...base.players[0], candidates: [...ids, '61'], lastFighter };
+        expect(migrate({ ...base, players: [p] }).players[0]).toMatchObject({
+          lastFighter: '79',
+          candidates: ['79', '61'],
+        });
+        expect(eligibleIds(p, true)).toEqual(['61']);
+        expect(drawOne(p, true)).toBe('61');
+        expect(drawAll([p], true)).toEqual({ [p.id]: '61' });
+      }
+    },
+  );
+  it('does not give the pair two chances or let two players draw the same pair', () => {
+    const p = { ...base.players[0], candidates: ['79', '80', '03'] };
+    expect([0, 1].map((n) => drawOne(p, false, () => n / 4294967296))).toEqual(['79', '03']);
+    expect(
+      drawAll(
+        [
+          { ...p, candidates: ['79'] },
+          { ...p, id: 'other', candidates: ['80'] },
+        ],
+        false,
+      ),
+    ).toBeNull();
+  });
+  it('merges daily and cumulative counts while preserving both historical records and scores', () => {
+    const before = { ...legacy, drawHistory: ['79', '80'].map(record) };
+    const restored = parseBackup(backupText(before));
+    expect(restored.drawHistory).toEqual(before.drawHistory);
+    const day = '2026-12-15';
+    for (const period of ['対戦日', '累計'] as const) {
+      const stats = summarize(restored.drawHistory, restored.players[0], day, period);
+      const row = stats.rows.find((r) => r.fighter.id === '79');
+      expect(row).toMatchObject({ raw: 2, draws: 2, wins: 1, losses: 1, points: 0 });
+      expect(stats.rows.some((r) => r.fighter.id === '80')).toBe(false);
+    }
+    expect(recordsForDay(restored.drawHistory, restored.players[0].id, day, '79')).toHaveLength(2);
   });
 });

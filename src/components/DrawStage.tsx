@@ -1,9 +1,9 @@
-import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import { memo, useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { FastForward, CaretDoubleRight } from '@phosphor-icons/react';
 import { FighterArt } from './Art';
 import { IllustratedCut } from './IllustratedCut';
 import { preloadCut } from '../services/cutAssets';
-import { trainer, partners } from '../data/slots';
+import { trainer, partners, aegis, aegisForms } from '../data/slots';
 import { isPainted, cutCue } from '../services/cutIn';
 import { StageArt } from './StageArt';
 import { sceneStyle, stageFor, stagePath } from '../services/backdrop';
@@ -35,27 +35,56 @@ type Scene = {
 const label = (entry: Entry) => (entry.seat ? entry.seat + 'P' : 'DEMO');
 const blueSide = (entry: Entry) => entry.seat > 0 && entry.seat % 2 === 0;
 
-function Scan({ reel, entry }: { reel: Reel; entry: Entry }) {
+// Fit the entire roster in one seat, even during a simultaneous draw.
+function scanGrid(n: number) {
+  const wide = n <= 7 ? n : Math.ceil(n / Math.round(Math.sqrt(n / 2.25)));
+  const narrow = n <= 5 ? n : n <= 12 ? Math.ceil(n / 2) : Math.ceil(Math.sqrt(n * 1.32));
+  return {
+    '--wide-cols': wide,
+    '--wide-rows': Math.ceil(n / wide),
+    '--narrow-cols': narrow,
+    '--narrow-rows': Math.ceil(n / narrow),
+  } as React.CSSProperties;
+}
+
+const Scan = memo(function Scan({ reel, entry }: { reel: Reel; entry: Entry }) {
+  const portraits = entry.registered ?? entry.candidates;
+  const path = new Map(reel.slots.map((id, i) => [id, i]));
   return (
     <div className="scan" data-blue={blueSide(entry)}>
-      <div className="roll-name">
-        <b>{label(entry)}</b>
-        <span>{entry.playerName}</span>
+      <div className="scan-head">
+        <div className="roll-name">
+          <b>{label(entry)}</b>
+          <span>{entry.playerName}</span>
+        </div>
+        <span className="scan-count">対象 {reel.slots.length}体</span>
       </div>
-      <div className="scan-track" aria-hidden="true">
-        {reel.slots.map((id) => (
-          <div key={id} className="scan-cell">
-            <FighterArt portrait fighter={fighterById[id]} />
-          </div>
-        ))}
+      <div className="scan-track" aria-hidden="true" style={scanGrid(portraits.length)}>
+        {portraits.map((id) => {
+          const step = path.get(id);
+          return (
+            <div
+              key={id}
+              data-step={step}
+              className={step === undefined ? 'scan-held' : 'scan-cell'}
+            >
+              <FighterArt portrait fighter={fighterById[id]} />
+              {step === undefined && <span className="previous-mark">前回</span>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
-}
+});
 
 // Class updates only at a portrait crossing. All players share one clock.
 function mountScan(el: HTMLElement) {
-  const cells = el.querySelectorAll<HTMLElement>('.scan-cell');
+  // DOM order follows the selection screen. A previous fighter has no step.
+  const cells: HTMLElement[] = [];
+  el.querySelectorAll<HTMLElement>('.scan-cell').forEach((cell) => {
+    cells[Number(cell.dataset.step)] = cell;
+  });
   let last = -1,
     locked = false;
   return (frame: ReturnType<typeof frameAt>) => {
@@ -169,7 +198,7 @@ function Act({
   skip: () => void;
 }) {
   const { tempo, scan, contact, iris, display } = sequence(duration);
-  const reels = useMemo(() => entries.map((e) => reelFor(e, duration)), [entries, duration]);
+  const reels = useMemo(() => entries.map((e) => reelFor(e)), [entries]);
   const surface = useRef<HTMLDivElement>(null);
   const skipButton = useRef<HTMLButtonElement>(null);
   const [revealed, setRevealed] = useState(false);
@@ -352,7 +381,9 @@ export function DrawStage(props: Scene) {
       const environment = new Image();
       environment.src = assetUrl(stagePath(e.winner));
       void environment.decode?.().catch(() => {});
-      for (const id of e.winner === trainer ? partners : [e.winner]) {
+      const sources =
+        e.winner === trainer ? partners : e.winner === aegis ? aegisForms : [e.winner];
+      for (const id of sources) {
         const img = new Image();
         img.src = assetUrl(fighterById[id].imagePath);
         void img.decode?.().catch(() => {});

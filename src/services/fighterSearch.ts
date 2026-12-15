@@ -1,4 +1,5 @@
 import { fighters } from '../data/lineup';
+import { aegis, slot } from '../data/slots';
 
 const fold = (text: string) =>
   text
@@ -23,12 +24,14 @@ const index = fighters.map((f) => ({
           'Ivysaur',
           'Charizard',
         ].map(fold)
-      : [],
+      : f.id === aegis
+        ? ['ホムヒカ', 'ホムラとヒカリ', 'Aegis'].map(fold)
+        : [],
 }));
 
 export function fighterSearch(query: string, selected?: string[]) {
   const q = fold(query);
-  const keep = selected && new Set(selected);
+  const keep = selected && new Set(selected.map(slot));
   return index
     .filter(
       ({ fighter, jp, en, alias }) =>

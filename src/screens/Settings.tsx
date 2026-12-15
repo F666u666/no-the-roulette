@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { useRef, useEffect, useState } from 'react';
 import { Backup } from '../components/Backup';
 import { speeds, type Speed } from '../services/session';
@@ -30,8 +31,8 @@ type Tab = (typeof tabs)[number];
 const guide = [
   [
     '候補の選び方',
-    '下の名前で参加者を選びます。中央の「編集」からその人の候補を変更できます。',
-    '顔をタップすると登場する姿を確認できます。プレビューは抽選結果に影響しません。',
+    '下の参加者欄を横にスライドして名前を選びます。右端の「＋ 追加」から新しい人を登録できます。',
+    '中央の「編集」で候補を変更します。「前回」と表示されたキャラは今回の抽選から外れます。',
   ],
   [
     '抽選のしくみ',
@@ -45,7 +46,7 @@ const guide = [
   ],
   [
     '候補と発表',
-    '全84枠。Miiは対象外です。ゼニガメ・フシギソウ・リザードンはポケモントレーナー1枠で抽選します。',
+    '全83枠。ポケモントレーナーは3体で1枠。ホムラとヒカリも2人で1枠です。Miiは対象外です。',
     '抽選を押すとそのまま発表します。2人以上では「1人ずつ発表」も選べます。どちらも追加の操作は不要です。',
   ],
   [
@@ -335,7 +336,9 @@ export function Settings({
                     ? '通信を確認してアプリを開き直してください。'
                     : 'Safariの共有メニューから「ホーム画面に追加」を選びます。準備が終わると通信なしで遊べます。'}
               </p>
-              <p>データはこの端末に自動保存されます</p>
+              <p>
+                この端末に{players.length}人分のデータを自動保存します · v{version}
+              </p>
               {!standalone && (
                 <a className="lab-link" href="/effects/index.html">
                   演出ライブラリの実験室

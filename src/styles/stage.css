@@ -207,6 +207,7 @@
 .match-face {
   --axis: 50%;
   display: flex;
+  flex-direction: var(--seat-row, row);
   position: relative;
   flex: 1;
   min-height: 0;
@@ -235,8 +236,9 @@
 .match-art .talent {
   inset: 2.8% -4% 3%;
 }
-.match-grid[data-count='2'] .result-card:nth-child(2) .match-face {
-  flex-direction: row-reverse;
+/* Mirror the horizontal layout only. Stacked seats need a column on both sides. */
+.match-grid[data-count='2'] .result-card:nth-child(2) {
+  --seat-row: row-reverse;
 }
 .match-grid[data-count='2'] .result-card:nth-child(2) .match-face:before {
   scale: -1 1;
@@ -586,7 +588,7 @@
   }
 }
 @container seat (min-height:355px) and (max-aspect-ratio: 11/10) {
-  .match-grid[data-count] .result-card .match-face {
+  .match-face {
     flex-direction: column;
     justify-content: end;
   }

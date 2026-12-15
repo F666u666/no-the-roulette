@@ -1,13 +1,10 @@
 import { useRef, useState, useEffect, useLayoutEffect } from 'react';
 import { sceneStyle, stageFor } from '../services/backdrop';
-import { DrawStage } from '../components/DrawStage';
-import type { Entry } from '../services/spin';
+import { PlayerRail } from '../components/PlayerRail';
 import { FighterArt } from '../components/Art';
 import { IllustratedCut } from '../components/IllustratedCut';
 import { isPainted, cutCue } from '../services/cutIn';
 import { StageArt } from '../components/StageArt';
-import { AppealRoom } from './AppealRoom';
-import { appealIds, canAppeal } from '../services/appeals';
 import { cast, soundFor, eligibleIds } from '../services/casting';
 import { assetUrl } from '../data/assetUrl';
 import { fighterById, fighters } from '../data/lineup';
@@ -21,57 +18,16 @@ import {
   X,
   ArrowRight,
   MusicNotes,
-  Play,
 } from '@phosphor-icons/react';
 import type { AppData } from '../models/types';
 import { SoundToggle, Switch } from '../components/Primitives';
-import { playSound, hush, duckMusic } from '../services/audio';
+import { playSound } from '../services/audio';
 
 import { AnimatedNumber } from '../components/AnimatedNumber';
 
 const horizontalTouch = (touch: React.Touch) =>
   window.innerWidth < window.innerHeight ? touch.clientY : touch.clientX;
-function Gallery({
-  start,
-  close,
-  sound,
-  duration,
-}: {
-  start: number;
-  close: () => void;
-  sound: boolean;
-  duration: number;
-}) {
-  const [room, openRoom] = useState(false);
-  const roomKey = useRef<HTMLButtonElement>(null);
-  const [demo, setDemo] = useState<Entry[] | null>(null);
-  const launch = useRef<HTMLButtonElement>(null);
-  const launched = useRef(false);
-  function preview() {
-    if (launched.current || !duration) return;
-    launched.current = true;
-    hush();
-    playSound('start', sound);
-    setDemo([
-      {
-        seat: 0,
-        playerName: 'ファイター図鑑',
-        playerId: 'demo',
-        winner: selected.id,
-        candidates: fighters.map((f) => f.id),
-      },
-    ]);
-  }
-  useEffect(() => {
-    if (!demo) {
-      if (launched.current) launch.current?.focus({ preventScroll: true });
-      launched.current = false;
-      return;
-    }
-    duckMusic(true);
-    if (!duration) setDemo(null);
-    return () => duckMusic(false);
-  }, [demo, duration]);
+function Gallery({ start, close, sound }: { start: number; close: () => void; sound: boolean }) {
   const [index, setIndex] = useState(start);
   const selected = fighters[index];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -98,14 +54,9 @@ function Gallery({
       aria-label="ファイター図鑑"
       onCancel={(e) => {
         e.preventDefault();
-        if (room) openRoom(false);
-        else if (demo) {
-          hush();
-          setDemo(null);
-        } else close();
+        close();
       }}
       onKeyDown={(e) => {
-        if (demo || room) return;
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
           change(index - 1);
@@ -116,35 +67,9 @@ function Gallery({
         }
       }}
     >
-      {room && (
-        <AppealRoom
-          sound={sound}
-          initial={canAppeal(selected.id) ? selected.id : '60'}
-          back={() => {
-            openRoom(false);
-            requestAnimationFrame(() => roomKey.current?.focus({ preventScroll: true }));
-          }}
-        />
-      )}
-      <div className="guide-inner" hidden={!!demo || room}>
+      <div className="guide-inner">
         <header>
           <CardsThree size={24} /> ファイター図鑑
-          {duration > 0 && (
-            <button ref={roomKey} className="cabinet-key appeal-key" onClick={() => openRoom(true)}>
-              アピール {appealIds.length}体
-            </button>
-          )}
-          {duration > 0 && (
-            <button
-              ref={launch}
-              className="cabinet-key demo-play"
-              aria-label={selected.name + 'の登場演出を見る'}
-              onClick={preview}
-            >
-              <Play weight="fill" />
-              <span>登場演出</span>
-            </button>
-          )}
           <button className="cabinet-key guide-close" onClick={close} aria-label="図鑑を閉じる">
             <X weight="bold" />
           </button>
@@ -203,15 +128,6 @@ function Gallery({
           ))}
         </div>
       </div>
-      {demo && duration > 0 && (
-        <DrawStage
-          entries={demo}
-          mode="demo"
-          soundOn={sound}
-          duration={duration}
-          onDone={() => setDemo(null)}
-        />
-      )}
     </dialog>
   );
 }
@@ -229,7 +145,7 @@ export function Members({
   sequential,
   setSequential,
   canAnimate,
-  duration,
+  add,
   music,
   toggleMusic,
   edit,
@@ -250,7 +166,7 @@ export function Members({
   sequential: boolean;
   setSequential: (value: boolean) => void;
   canAnimate: boolean;
-  duration: number;
+  add: () => void;
   edit: (id: string) => void;
   initialFocus?: string;
   onFocusPlayer?: (id: string) => void;
@@ -270,7 +186,9 @@ export function Members({
   };
   const [previews, setPreviews] = useState<Record<string, string>>({});
   const lineup = cast(ready, focus, previews, data.excludePrevious);
-  const { views, spotlight, pool, exhibit, solo } = lineup;
+  const { views, spotlight, registered, pool, exhibit, solo } = lineup;
+  const eligible = new Set(pool);
+  const hasExclusion = pool.length !== registered.length;
   const active = spotlight.player;
   const rail = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<number | null>(null);
@@ -325,15 +243,15 @@ export function Members({
     playSound('select', data.sound);
   };
   const poolShape =
-    pool.length <= 4
+    registered.length <= 4
       ? 'few'
-      : pool.length <= 6
+      : registered.length <= 6
         ? 'six'
-        : pool.length <= 8
+        : registered.length <= 8
           ? 'eight'
-          : pool.length <= 10
+          : registered.length <= 10
             ? 'ten'
-            : pool.length <= 12
+            : registered.length <= 12
               ? 'twelve'
               : 'full';
   return (
@@ -466,7 +384,7 @@ export function Members({
                 <div className="spot-user">
                   <b>{seat}P</b>
                   <strong>{player.name}</strong>
-                  <span>{available}体</span>
+                  <span>対象{available}体</span>
                 </div>
               )}
               {player && !available && (
@@ -493,7 +411,10 @@ export function Members({
                 'ファイター一覧'
               )}
             </span>
-            <strong>{pool.length}体</strong>
+            <strong className="pool-count">
+              {active && '登録'}
+              {registered.length}体{hasExclusion && <small>対象{pool.length}体</small>}
+            </strong>
             {active && (
               <button
                 className="edit-pool"
@@ -510,40 +431,45 @@ export function Members({
               </button>
             )}
           </div>
-          <div
-            className="cast-window"
-            ref={rail}
-            key={spotlight.id}
-            data-palette={poolShape}
-            role="group"
-            aria-label={active ? active.name + 'の有効な候補' : 'ファイタープレビュー'}
-          >
-            {pool.map((id) => {
-              const fighter = fighterById[id];
-              const occupant =
-                views.find((v) => v.fighter?.id === id && v.selected) ??
-                views.find((v) => v.fighter?.id === id);
-              return (
-                <button
-                  key={id}
-                  className="cast-portrait"
-                  aria-label={fighter.name + 'をプレビュー'}
-                  aria-pressed={id === spotlight.fighter?.id}
-                  data-side={occupant?.side}
-                  onClick={() => show(id)}
-                >
-                  <FighterArt fighter={fighter} portrait />
-                  {occupant && !solo && !exhibit && <b>{occupant.seat}P</b>}
-                </button>
-              );
-            })}
-            {!pool.length && (
-              <p>
-                前回除外をオフにするか
-                <br />
-                候補を増やしてください
-              </p>
-            )}
+          <div className="cast-fit">
+            <div
+              className="cast-window"
+              ref={rail}
+              key={spotlight.id}
+              data-palette={poolShape}
+              role="group"
+              aria-label={active ? active.name + 'の登録キャラ' : 'ファイタープレビュー'}
+            >
+              {registered.map((id) => {
+                const fighter = fighterById[id];
+                const held = !eligible.has(id);
+                const occupant =
+                  views.find((v) => v.fighter?.id === id && v.selected) ??
+                  views.find((v) => v.fighter?.id === id);
+                return (
+                  <button
+                    key={id}
+                    className="cast-portrait"
+                    aria-label={fighter.name + (held ? 'は前回のため除外' : 'をプレビュー')}
+                    aria-pressed={id === spotlight.fighter?.id}
+                    disabled={held}
+                    data-side={held ? undefined : occupant?.side}
+                    onClick={() => show(id)}
+                  >
+                    <FighterArt fighter={fighter} portrait />
+                    {held && <span className="previous-mark">前回</span>}
+                    {!held && occupant && !solo && !exhibit && <b>{occupant.seat}P</b>}
+                  </button>
+                );
+              })}
+              {!registered.length && (
+                <p>
+                  前回除外をオフにするか
+                  <br />
+                  候補を増やしてください
+                </p>
+              )}
+            </div>
           </div>
           <button
             className="start strike-button"
@@ -591,13 +517,7 @@ export function Members({
             )}
           </div>
         </header>
-        <div
-          className="lineup-list"
-          data-extra={data.players.length > 10}
-          style={
-            { '--roster': Math.max(1, Math.min(10, data.players.length)) } as React.CSSProperties
-          }
-        >
+        <PlayerRail count={data.players.length} add={add} focusId={focus || active?.id}>
           {data.players.map((p) => {
             const seat = ready.findIndex((q) => q.id === p.id) + 1;
             const onStage = seat && views.find((v) => v.player?.id === p.id)?.fighter;
@@ -605,6 +525,7 @@ export function Members({
               <button
                 key={p.id}
                 className="member-card"
+                data-player-id={p.id}
                 aria-label={p.name + ' 候補 ' + p.candidates.length + '体'}
                 data-seat={!seat ? 'off' : seat % 2 ? 'left' : 'right'}
                 data-long={Array.from(p.name).length >= 6}
@@ -631,21 +552,9 @@ export function Members({
               </button>
             );
           })}
-          {!data.players.length && (
-            <button className="add-empty" onClick={settings}>
-              プレイヤーを追加
-            </button>
-          )}
-        </div>
+        </PlayerRail>
       </section>
-      {guide !== null && (
-        <Gallery
-          start={guide}
-          close={() => setGuide(null)}
-          sound={data.sound}
-          duration={canAnimate ? duration : 0}
-        />
-      )}
+      {guide !== null && <Gallery start={guide} close={() => setGuide(null)} sound={data.sound} />}
     </main>
   );
 }

@@ -213,7 +213,8 @@
   }
 }
 
-/* Trainer partners form one portrait and occupy one slot in every view. */
+/* Each pair or party occupies one slot in every view. */
+.aegis-pair,
 .trainer-party {
   display: block;
   width: 100%;
@@ -222,6 +223,7 @@
   isolation: isolate;
   pointer-events: none;
 }
+.aegis-pair > span,
 .trainer-party > span {
   position: absolute;
   display: block;
@@ -235,6 +237,7 @@
 .trainer-party[data-portrait='false'] .trainer-front {
   inset: 46% 1% 0 54%;
 }
+.aegis-pair > span > img.fighter-art,
 .trainer-party > span > img.fighter-art {
   display: block;
   width: 100%;
@@ -245,6 +248,32 @@
   object-position: 50% 100%;
   filter: drop-shadow(0 2px 2px #0008);
   opacity: 1;
+}
+.aegis-pair[data-portrait='false'] > span:first-child {
+  inset: 1% 37% 0 -5%;
+}
+.aegis-pair[data-portrait='false'] > span:last-child {
+  inset: 0 -6% 3% 36%;
+}
+.aegis-pair[data-portrait='true'] {
+  overflow: hidden;
+  background: #20202a;
+}
+.aegis-pair[data-portrait='true'] > span:first-child {
+  inset: 0 42% 0 0;
+  clip-path: polygon(0 0, 100% 0, 72% 100%, 0 100%);
+}
+.aegis-pair[data-portrait='true'] > span:last-child {
+  inset: 0 0 0 42%;
+  clip-path: polygon(29% 0, 100% 0, 100% 100%, 0 100%);
+}
+.aegis-pair[data-portrait='true'] > span > img.fighter-art {
+  object-fit: cover;
+  object-position: 49% 36%;
+  filter: none;
+}
+.aegis-pair[data-portrait='true'] > span:first-child > img.fighter-art {
+  object-position: 43% 36%;
 }
 .trainer-party[data-portrait='true'] {
   overflow: hidden;

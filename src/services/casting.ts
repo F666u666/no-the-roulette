@@ -1,10 +1,18 @@
 import { fighterById, fighters } from '../data/lineup';
-import { tickets } from '../data/slots';
+import { previousSlot, tickets } from '../data/slots';
 import type { Player } from '../models/types';
 
 export function eligibleIds(player: Player, exclude: boolean) {
   const ids = new Set(tickets(player.candidates, exclude ? player.lastFighter : null));
   return fighters.filter((f) => ids.has(f.id)).map((f) => f.id);
+}
+
+// Keep the whole registration visible. Only candidates can be drawn or highlighted.
+export function candidateRoster(player: Player, exclude: boolean) {
+  const registered = eligibleIds(player, false);
+  const previous = exclude ? previousSlot(player.lastFighter) : null;
+  const candidates = previous ? registered.filter((id) => id !== previous) : registered;
+  return { registered, candidates };
 }
 
 const everyId = fighters.map((f) => f.id);
@@ -19,7 +27,9 @@ export function cast(players: Player[], focus: string, choices: Choices, exclude
   );
   const start = i - (i % 2);
   const pair = players.slice(start, start + 2);
-  const pool = players.length ? eligibleIds(players[i], exclude) : everyId;
+  const { registered, candidates: pool } = players.length
+    ? candidateRoster(players[i], exclude)
+    : { registered: everyId, candidates: everyId };
   const solo = pair.length === 1;
   const view = (side: number, omit?: string) => {
     const player = pair[side] ?? pair[0];
@@ -53,6 +63,7 @@ export function cast(players: Player[], focus: string, choices: Choices, exclude
     views: [left, right],
     spotlight: i % 2 ? right : left,
     focus: i,
+    registered,
     pool,
     solo,
     exhibit: !players.length,

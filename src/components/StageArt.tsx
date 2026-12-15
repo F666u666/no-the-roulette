@@ -1,4 +1,5 @@
 import { getFraming } from '../data/framing';
+import { aegis, trainer } from '../data/slots';
 import { useEffect, useRef } from 'react';
 import type { Fighter } from '../models/types';
 import { entranceFor } from '../services/casting';
@@ -78,7 +79,9 @@ export function StageArt({
   tempo?: number;
 }) {
   const [, , , cx, base, coverage] =
-    fighter.id === '33' ? [50, 40, 40, 50, 98, 41] : getFraming(fighter.id);
+    fighter.id === trainer || fighter.id === aegis
+      ? [50, 40, 40, 50, 98, 41]
+      : getFraming(fighter.id);
   const adjustment = {
     '--entrance-delay': delay + 'ms',
     '--body-zoom': Math.max(0.93, Math.min(1.04, Math.pow(34 / coverage, 0.14))),

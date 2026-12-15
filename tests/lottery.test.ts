@@ -69,13 +69,13 @@ describe('complete unique matching', () => {
     expect(drawOne(p('a', ['01'], '01'), false)).toBe('01');
   });
   it('supports the whole roster without a player cap', () => {
-    const ps = Array.from({ length: 84 }, (_, i) =>
+    const ps = Array.from({ length: 83 }, (_, i) =>
       p(
         String(i),
         fighters.map((f) => f.id),
       ),
     );
-    expect(Object.keys(drawAll(ps, false)!)).toHaveLength(84);
+    expect(Object.keys(drawAll(ps, false)!)).toHaveLength(83);
     expect(
       drawAll(
         [
@@ -110,7 +110,7 @@ describe('initial data and deterministic identity', () => {
       'ハリソン',
       'はかせ',
     ]);
-    expect(defaultData().players.every((p) => p.candidates.length === 84)).toBe(true);
+    expect(defaultData().players.every((p) => p.candidates.length === 83)).toBe(true);
   });
   it('retains identity on rename and repeats identity from the same name', () => {
     const player = createPlayer('名前');

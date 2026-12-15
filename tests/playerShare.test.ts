@@ -14,7 +14,7 @@ const shared = { name: 'うろたんげだまや', candidates: fighters.slice(0,
 const pack = (payload: unknown) =>
   '#player=' + Buffer.from(JSON.stringify(payload)).toString('base64url');
 describe('one-player sharing', () => {
-  it('shares existing saved settings, including Japanese names and all 84 slots', () => {
+  it('shares existing saved settings, including Japanese names and all 83 slots', () => {
     const player = migrate(defaultData()).players[5];
     const link = createPlayerLink(player, 'https://noujiru3.vercel.app/?old=1#main-content');
     const url = new URL(link);

@@ -1,6 +1,6 @@
 import { assetUrl } from './data/assetUrl';
 import { DrawStage } from './components/DrawStage';
-import { eligibleIds } from './services/casting';
+import { candidateRoster } from './services/casting';
 import { reelFor, type Entry } from './services/spin';
 import { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
@@ -307,10 +307,10 @@ function Game({
       playerName: p.name,
       seat: selected.findIndex((s) => s.id === p.id) + 1,
       winner: winners[p.id],
-      candidates: eligibleIds(p, data.excludePrevious),
+      ...candidateRoster(p, data.excludePrevious),
     }));
     // Freeze the actual portrait order for a replay. Never persist presentation data.
-    setLastScene(scene.map((entry) => ({ ...entry, reel: reelFor(entry, speeds[speed]) })));
+    setLastScene(scene.map((entry) => ({ ...entry, reel: reelFor(entry) })));
     hush();
     if (canAnimate) {
       playSound(fresh ? 'start' : 'reroll', data.sound);
@@ -359,7 +359,7 @@ function Game({
           onFocusPlayer={setMemberFocus}
           edit={(id) => edit(id, 'members')}
           canAnimate={canAnimate}
-          duration={speeds[speed]}
+          add={() => setModal('add')}
           sequential={sequential}
           setSequential={(on) => {
             remember('tap', on ? 'on' : 'off');
@@ -616,6 +616,10 @@ function Game({
           onClose={() => setModal(null)}
           onSubmit={(name) => {
             const p = createPlayer(name);
+            if (screen.kind === 'members') {
+              quickEdit.current = 'members';
+              setMemberFocus(p.id);
+            }
             update((d) => ({ ...d, players: [...d.players, p], editingPlayer: p.id }));
             setModal(null);
             setScreen({ kind: 'editor', id: p.id });

@@ -26,12 +26,12 @@ function sample(count: number, index: number): Entry {
 
 describe('portrait scan and entrance', () => {
   it('shows only candidates and locks the actual winner at every speed, offset and roster size', () => {
-    for (const n of [1, 2, 3, 4, 7, 9, 10, 11, 40, 84]) {
+    for (const n of [1, 2, 3, 4, 7, 9, 10, 11, 40, 83]) {
       for (let i = 0; i < n; i++)
         for (const duration of Object.values(speeds)) {
           const entry = sample(n, i);
-          const reel = reelFor(entry, duration);
-          expect(reel.slots).toHaveLength(Math.min(n, duration < 240 ? 5 : 7));
+          const reel = reelFor(entry);
+          expect(reel.slots).toHaveLength(n);
           expect(new Set(reel.slots).size).toBe(reel.slots.length);
           expect(reel.slots.every((id) => entry.candidates.includes(id))).toBe(true);
           for (const offset of [
@@ -60,10 +60,10 @@ describe('portrait scan and entrance', () => {
     }
   });
   it('rotates focus without stopping early or making another draw during a replay', () => {
-    for (const n of [1, 2, 8, 10, 84]) {
+    for (const n of [1, 2, 8, 10, 83]) {
       const entry = sample(n, n - 1);
-      const reel = reelFor(entry, 320);
-      const replay = reelFor({ ...entry, reel }, 170, () => {
+      const reel = reelFor(entry);
+      const replay = reelFor({ ...entry, reel }, () => {
         throw Error('Regenerated the scan');
       });
       expect(replay).toBe(reel);
@@ -112,7 +112,7 @@ describe('portrait scan and entrance', () => {
       const before = JSON.stringify(entry);
       const stop = 320 + stopDelay(index, group.length, 320);
       if (index > 0) expect(stop).toBeGreaterThan(320 + stopDelay(index - 1, group.length, 320));
-      const reel = reelFor(entry, stop);
+      const reel = reelFor(entry);
       expect(reel.slots).not.toContain(p.lastFighter);
       expect(frameAt(reel, stop - 1, stop).locked).toBe(false);
       expect(frameAt(reel, stop, stop).locked).toBe(true);

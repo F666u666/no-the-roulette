@@ -7,6 +7,7 @@ export type Entry = {
   playerName: string;
   seat: number;
   candidates: string[];
+  registered?: string[];
   winner: string;
   reel?: Reel;
 };
@@ -27,20 +28,16 @@ export function sequence(duration: number) {
   };
 }
 
-export function reelFor(entry: Entry, duration: number, rng = Math.random): Reel {
+export function reelFor(entry: Entry, rng = Math.random): Reel {
   if (entry.reel) return entry.reel;
-  const deck = [...new Set(entry.candidates)].filter((id) => id !== entry.winner);
-  // Seven legible faces fit one phone. All possible winners still take part
-  // in the actual draw. Vary the end position so the opening strip gives no hint.
-  const other = Math.min(deck.length, duration < 240 ? 4 : 6);
-  for (let i = 0; i < other; i++) {
-    const j = i + Math.floor(rng() * (deck.length - i));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
+  // Speed controls timing only. Shuffle the path of the light, never the
+  // roster on screen. Every eligible face has one stop on this path.
+  const slots = [...new Set(entry.candidates)];
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [slots[i], slots[j]] = [slots[j], slots[i]];
   }
-  const slots = deck.slice(0, other);
-  const target = Math.floor(rng() * (other + 1));
-  slots.splice(target, 0, entry.winner);
-  return { slots, target };
+  return { slots, target: slots.indexOf(entry.winner) };
 }
 
 export function frameAt(reel: Reel, elapsed: number, duration: number, offset = 0) {

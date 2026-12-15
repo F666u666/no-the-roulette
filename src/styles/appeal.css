@@ -209,11 +209,6 @@
   background: #bddef5;
   color: #0a0a0d;
 }
-.guide .appeal-key {
-  font-size: 13px;
-  gap: 6px;
-  color: #a5ddff;
-}
 @container game (max-width:680px) {
   .showcase nav button,
   .showcase nav button:last-child {

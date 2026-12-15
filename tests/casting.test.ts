@@ -10,7 +10,7 @@ const [a, b, c] = defaultData().players;
 test('no participants selected still opens the exhibition with its two previews', () => {
   const lobby = cast([], '', {}, true);
   expect(lobby.exhibit).toBe(true);
-  expect(lobby.pool).toHaveLength(84);
+  expect(lobby.pool).toHaveLength(83);
   expect(lobby.views.map((v) => v.fighter?.id)).toEqual(['60', '63']);
 });
 
@@ -44,7 +44,7 @@ test('the stage uses only each active pool, including player changes, exclusions
   expect(portraitFor({ ...one, lastFighter: '81' }, 0).id).toBe('01');
 });
 test('identical pools produce two different previews where possible without changing the odds', () => {
-  for (const size of [1, 2, 3, 10, 40, 84]) {
+  for (const size of [1, 2, 3, 10, 40, 83]) {
     const players = [a, b].map((p) => ({ ...p, candidates: p.candidates.slice(0, size) }));
     const left = cast(players, a.id, {}, true);
     const right = cast(players, b.id, {}, true);
@@ -56,7 +56,7 @@ test('identical pools produce two different previews where possible without chan
     expect(drawOne(players[1], true, () => 0)).toBe('01');
   }
 });
-test('a single remaining choice has no fake opponent; empty pools never fall back to all 84', () => {
+test('a single remaining choice has no fake opponent; empty pools never fall back to all 83', () => {
   const p = { ...a, candidates: ['61', '67'], lastFighter: '61' };
   expect(cast([p], p.id, {}, true).views.map((v) => v.fighter?.id)).toEqual(['67', undefined]);
   const empty = cast([{ ...p, candidates: ['61'] }], p.id, {}, true);
