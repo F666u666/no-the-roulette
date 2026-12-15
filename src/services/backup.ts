@@ -26,7 +26,6 @@ export function parseBackup(text: string): AppData {
         !p.id ||
         Object.hasOwn(Object.prototype, p.id) ||
         p.name.length > 24 ||
-        (!p.candidates.length && data.editingPlayer !== p.id) ||
         new Set(p.candidates).size !== p.candidates.length,
     ) ||
     data.drawHistory.some((r) => !players.has(r.playerId)) ||

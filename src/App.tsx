@@ -15,7 +15,7 @@ import type {
 } from './models/types';
 import { useStore } from './hooks/useStore';
 import { createPlayer } from './data/defaults';
-import { fighters } from './data/fighters';
+import { fighters } from './data/lineup';
 import { drawAll, drawOne, LotteryCapacityError } from './services/lottery';
 import {
   playSound,
@@ -68,7 +68,7 @@ export default function App() {
     return (
       <AppealRoom
         initial={demo}
-        compare
+        compare={demo === '40'}
         sound
         back={() => {
           const url = new URL(location.href);
@@ -110,6 +110,13 @@ function SavedApp() {
     />
   );
 }
+function openingScreen(data: AppData): Screen {
+  const draft =
+    data.players.find((p) => p.id === data.editingPlayer) ||
+    data.players.find((p) => !p.candidates.length);
+  return draft ? { kind: 'editor', id: draft.id } : { kind: 'members' };
+}
+
 function Game({
   data,
   update,
@@ -121,16 +128,11 @@ function Game({
   saveError: string;
   retrySave: () => void;
 }) {
-  const [screen, setScreen] = useState<Screen>(() => {
-    const draft =
-      data.players.find((p) => p.id === data.editingPlayer) ||
-      data.players.find((p) => !p.candidates.length);
-    return draft ? { kind: 'editor', id: draft.id } : { kind: 'members' };
-  });
+  const [screen, setScreen] = useState<Screen>(() => openingScreen(data));
   const [dark, setDark] = useState(() => preference('theme') !== 'light');
   const [speed, setSpeed] = useState(getSpeed);
   const [music, setMusic] = useState(false);
-  const [manual, setManual] = useState(() => preference('tap') === 'on');
+  const [sequential, setSequential] = useState(() => preference('tap') === 'on');
   const [fixed, setFixed] = useState<string[]>([]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -172,12 +174,10 @@ function Game({
   const [busy, setBusy] = useState(false);
   const reducedMotion = useReducedMotion();
   const [lastScene, setLastScene] = useState<Entry[]>([]);
-  const [stage, setStage] = useState<'auto' | 'tap' | 'replay' | null>(null);
-  const [perfects, setPerfects] = useState<string[]>([]);
+  const [stage, setStage] = useState<'auto' | 'sequence' | 'replay' | null>(null);
   const locked = useRef(false);
   const canAnimate = Boolean(!reducedMotion && speeds[speed]);
-  const finishStage = (stars: string[]) => {
-    if (stage === 'tap') setPerfects((prev) => [...prev, ...stars]);
+  const finishStage = () => {
     setStage(null);
     locked.current = false;
     setBusy(false);
@@ -309,7 +309,6 @@ function Game({
       winner: winners[p.id],
       candidates: eligibleIds(p, data.excludePrevious),
     }));
-    setPerfects((prev) => (fresh ? [] : prev.filter((id) => !Object.hasOwn(winners, id))));
     // Freeze the actual portrait order for a replay. Never persist presentation data.
     setLastScene(scene.map((entry) => ({ ...entry, reel: reelFor(entry, speeds[speed]) })));
     hush();
@@ -317,7 +316,7 @@ function Game({
       playSound(fresh ? 'start' : 'reroll', data.sound);
       locked.current = true;
       setBusy(true);
-      setStage(manual ? 'tap' : 'auto');
+      setStage(sequential && active.length > 1 ? 'sequence' : 'auto');
     } else {
       playSound('select', data.sound);
       lock(0);
@@ -361,11 +360,11 @@ function Game({
           edit={(id) => edit(id, 'members')}
           canAnimate={canAnimate}
           duration={speeds[speed]}
-          manual={manual}
-          setManual={(on) => {
+          sequential={sequential}
+          setSequential={(on) => {
             remember('tap', on ? 'on' : 'off');
             playSound('select', data.sound);
-            setManual(on);
+            setSequential(on);
           }}
           selectAll={() =>
             update((d) => ({
@@ -412,7 +411,6 @@ function Game({
           excludePrevious={data.excludePrevious}
           busy={busy}
           replay={canAnimate && lastScene.length ? replay : undefined}
-          perfects={perfects}
           sound={data.sound}
           reroll={(id) => start('reroll', id)}
           fixed={fixed}
@@ -444,12 +442,7 @@ function Game({
             setFixed([]);
             setRound(0);
             setLastScene([]);
-            setPerfects([]);
-            setScreen(
-              value.editingPlayer
-                ? { kind: 'editor', id: value.editingPlayer }
-                : { kind: 'members' },
-            );
+            setScreen(openingScreen(value));
             setNotice('バックアップを読み込みました');
             later(() => setNotice(''), 2300);
           }}
@@ -672,7 +665,7 @@ function Game({
         <DrawStage
           entries={lastScene}
           mode={stage}
-          previous={perfects}
+          replayInOrder={sequential}
           duration={speeds[speed]}
           soundOn={data.sound}
           onDone={finishStage}

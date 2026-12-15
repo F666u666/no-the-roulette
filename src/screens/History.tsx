@@ -4,7 +4,7 @@ import { Report } from '../components/Report';
 import { useMemo, useState } from 'react';
 import { CaretRight, ShareNetwork } from '@phosphor-icons/react';
 import type { DrawRecord, Player } from '../models/types';
-import { fighterById } from '../data/fighters';
+import { fighterById } from '../data/lineup';
 import { formatPoints, playerPoints, recordPoints } from '../services/drawHistory';
 import { summarize, periods, type Period } from '../services/stats';
 import { FighterArt } from '../components/Art';

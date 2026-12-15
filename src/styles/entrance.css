@@ -1,0 +1,451 @@
+/* The glint and eye-line belong to the reveal, not to a player input. */
+@font-face {
+  font-family: 'Road Rage';
+  src: url('/fonts/RoadRage-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+[data-scene] .talent {
+  --tone: var(--scene-edge);
+}
+.draw-stage .billboard[data-scene] {
+  --lamp: var(--scene-edge);
+}
+.draw-stage[data-revealed='true'] > header {
+  text-shadow: 0 1px 9px #000;
+  border-color: transparent;
+}
+.intro-cut {
+  z-index: 5;
+  background:
+    linear-gradient(90deg, #06060ae6, #05040529 45% 55%, #07070bf0),
+    var(--scene-art) 73% 44% / cover;
+}
+.intro-cut .close-up {
+  filter: contrast(1.17) saturate(0.81);
+}
+.intro-cut::after {
+  box-shadow: inset 0 0 22px var(--scene-edge);
+}
+.iris-glint {
+  position: absolute;
+  inset: -5% -25%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    109deg,
+    transparent 39%,
+    var(--scene-edge) 49%,
+    #fff 49.6% 50%,
+    transparent 54%
+  );
+  animation: glint var(--iris-time) var(--interaction-ease) both;
+}
+.intro-streaks:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  height: 1px;
+  background: var(--scene-spark);
+  box-shadow:
+    0 0 7px var(--scene-edge),
+    0 0 3px #fff;
+  opacity: 0.65;
+}
+@keyframes glint {
+  0% {
+    opacity: 0;
+    translate: -64% 0;
+  }
+  11% {
+    opacity: 0.8;
+  }
+  49% {
+    translate: 65% 0;
+    opacity: 0;
+  }
+  100% {
+    translate: 65% 0;
+    opacity: 0;
+  }
+}
+.ink-setting {
+  position: absolute;
+  inset: 0;
+  background: #070709 var(--scene-art) 81% 52% / cover no-repeat;
+  isolation: isolate;
+  z-index: -2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ink-setting:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#03030455, transparent 22% 60%, #050509b3 100%);
+}
+.paint-shot,
+.ink-setting {
+  animation: reveal-plate calc(230ms / var(--cue-speed)) var(--interaction-ease)
+    calc(var(--contact) - 56ms / var(--cue-speed)) both;
+}
+@keyframes reveal-plate {
+  0% {
+    opacity: 0;
+    clip-path: polygon(0 52%, 100% 40%, 100% 40%, 0 52%);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .ink-setting {
+  inset: auto;
+  top: calc(-1 * (var(--safe-top) + clamp(42px, 10dvmin, 86px)));
+  left: calc(-1 * max(var(--edge), var(--safe-left)));
+  width: var(--board-width);
+  height: var(--board-height);
+  background-position: 71% 50%;
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .key-light {
+  inset: 0 -8% 0 36%;
+  opacity: 0.63;
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .impact-art {
+  inset: -4% -2.8% 3% 42.5%;
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .splash-caption {
+  inset: 5% auto 9% 0.9%;
+  width: 43%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  text-shadow:
+    0 3px 14px #010107,
+    0 0 9px #060609cf;
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .splash-caption::before {
+  content: none;
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .splash-seat {
+  max-width: 99%;
+  margin: 0 0 2.6cqh;
+  padding: 0;
+  font-size: clamp(14px, min(2.6cqw, 6.7cqh), 54px);
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .splash-english {
+  display: block;
+  order: 1;
+  font:
+    400 min(var(--name-size), 34cqh)/0.98 'Road Rage',
+    var(--display);
+  color: #fffdf9;
+  letter-spacing: 0;
+  transform: rotate(-4deg) skewX(-6deg);
+  transform-origin: 0 60%;
+  white-space: nowrap;
+  margin: 0.08em 0;
+  text-shadow:
+    1px 3px #06070aea,
+    2px 5px 1px color-mix(in srgb, var(--scene-edge) 66%, #050306),
+    0 7px 25px black;
+}
+.draw-stage[data-players='1'] .billboard:not([data-paint]) .splash-caption strong {
+  order: 2;
+  max-width: 100%;
+  font-weight: 800;
+  font-size: min(4.25cqw, 10cqh);
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+  transform: skewX(-7deg);
+  color: var(--scene-spark);
+  margin-top: 1.4cqh;
+}
+.draw-stage[data-players='1']
+  .billboard:not([data-paint])
+  .splash-caption
+  strong[data-long='true'] {
+  font-size: min(3.25cqw, 7.65cqh);
+}
+.draw-stage:not([data-players='1']) .billboard {
+  overflow: hidden;
+}
+.draw-stage:not([data-players='1']) .ink-setting {
+  mask-image: linear-gradient(transparent, black 10% 87%, transparent);
+}
+.draw-stage:not([data-players='1']) .splash-english {
+  font:
+    400 clamp(16px, min(10cqw, 9cqh), 64px)/0.9 'Road Rage',
+    var(--display);
+  letter-spacing: 0.02em;
+}
+.draw-stage:not([data-players='1']) .splash-english[data-long='true'] {
+  font-size: clamp(15px, min(9.3cqw, 7.3cqh), 48px);
+}
+.draw-field[data-many='true'] .billboard .splash-english {
+  display: none;
+}
+.draw-stage[data-players='3'] .billboard + .billboard,
+.draw-stage[data-players='2'] .billboard + .billboard {
+  border-left: 2px solid #0a0a0f;
+}
+@container game (max-width:680px) {
+  .draw-stage[data-players='1'] .billboard:not([data-paint]) .ink-setting {
+    top: calc(-1 * (var(--safe-top) + 36px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iris-glint,
+  .ink-setting,
+  .paint-shot {
+    animation: none;
+  }
+  .iris-glint,
+  .intro-cut {
+    display: none;
+  }
+}
+
+/* Trainer partners form one portrait and occupy one slot in every view. */
+.trainer-party {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+}
+.trainer-party > span {
+  position: absolute;
+  display: block;
+}
+.trainer-party[data-portrait='false'] .trainer-back {
+  inset: 0 4% 22% 7%;
+}
+.trainer-party[data-portrait='false'] .trainer-left {
+  inset: 51% 37% 0 1%;
+}
+.trainer-party[data-portrait='false'] .trainer-front {
+  inset: 46% 1% 0 54%;
+}
+.trainer-party > span > img.fighter-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  scale: 1;
+  translate: none;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 2px 2px #0008);
+  opacity: 1;
+}
+.trainer-party[data-portrait='true'] {
+  overflow: hidden;
+  background: #0a1120;
+}
+.trainer-party[data-portrait='true'] > span {
+  inset: 0;
+}
+.trainer-party[data-portrait='true'] > span > img.fighter-art {
+  object-fit: cover;
+  object-position: center;
+  filter: none;
+}
+.trainer-party[data-portrait='true'] .trainer-back {
+  inset: 0 0 35%;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 0 92%);
+}
+.trainer-party[data-portrait='true'] .trainer-left {
+  inset: 48% 42% 0 0;
+  clip-path: polygon(0 23%, 100% 0, 81% 100%, 0 100%);
+}
+.trainer-party[data-portrait='true'] .trainer-front {
+  inset: 38% 0 0 47%;
+  clip-path: polygon(24% 15%, 100% 0, 100% 100%, 0 100%);
+}
+.trainer-close .trainer-party[data-portrait='true'] {
+  display: flex;
+  gap: 3px;
+}
+.trainer-close .trainer-party[data-portrait='true'] > span {
+  position: static;
+  clip-path: none;
+  flex: 1;
+  min-width: 0;
+}
+.trainer-close .trainer-party[data-portrait='true'] > span > img.fighter-art {
+  object-position: 50% 42%;
+}
+
+/* Selection, the preview lens, and the ledger hand off the same palette. */
+.stage-side[data-scene]:not([data-paint])::before {
+  content: '';
+  position: absolute;
+  inset: -24% -21% 0 calc(-1 * max(var(--gutter), var(--safe-left)));
+  z-index: -2;
+  background:
+    linear-gradient(180deg, #040509ce, transparent 29% 63%, #060609e9),
+    var(--scene-art) 77% 50% / cover;
+  mask-image: linear-gradient(90deg, black 65%, transparent 98%);
+  pointer-events: none;
+}
+.stage-side[data-scene][data-side='1']:not([data-paint])::before {
+  inset: -24% calc(-1 * max(var(--gutter), var(--safe-right))) 0 -21%;
+  mask-image: linear-gradient(270deg, black 65%, transparent 98%);
+}
+.stage-side[data-scene]:not([data-paint]) .fighter-call {
+  top: auto;
+  bottom: 3%;
+  left: 0;
+  right: 0;
+  text-shadow:
+    0 3px 5px #040409,
+    0 0 18px #040406ed;
+}
+.stage-side[data-scene]:not([data-paint]):has(.spot-user) .fighter-call {
+  bottom: calc(6% + clamp(29px, 9cqw, 53px));
+}
+.stage-side[data-scene]:not([data-paint]) .fighter-call strong {
+  font:
+    400 clamp(28px, min(19cqw, 19cqh), 100px)/0.88 'Road Rage',
+    var(--display);
+  text-shadow:
+    1px 2px 2px #030309,
+    2px 3px var(--scene-edge),
+    0 3px 12px #010103;
+  transform: rotate(-4deg) skewX(-4deg);
+  transform-origin: left center;
+}
+.stage-side[data-scene][data-side='1']:not([data-paint]) .fighter-call strong {
+  transform-origin: right center;
+}
+.stage-side[data-scene]:not([data-paint]) .fighter-call strong[data-long='true'] {
+  font-size: clamp(20px, min(11cqw, 14cqh), 75px);
+}
+.stage-side[data-scene]:not([data-paint]) .fighter-call span {
+  letter-spacing: 0.05em;
+  margin-top: 4px;
+}
+.stage-side[data-scene] .fighter-call:after {
+  content: none;
+}
+.stage-side[data-scene]:not([data-paint]) .talent {
+  inset: -3% -7% 8%;
+}
+.stage-side[data-scene]:not([data-paint]):has(.spot-user) .talent {
+  inset: -2% -7% 14%;
+}
+.stage-side[data-scene] .spot-user {
+  z-index: 2;
+}
+.stage-side[data-scene] .talent .pose-depth img {
+  filter: drop-shadow(0 3px 6px #020209d9)
+    drop-shadow(0 0 11px color-mix(in srgb, var(--scene-edge) 22%, transparent));
+}
+.arcade:has(.stage-side[data-scene]) .garage-scene:after {
+  background: linear-gradient(90deg, #06060800 19%, #07080bf5 36% 64%, #06060800 81%);
+}
+.arcade:has(.stage-side[data-scene]) .lineup {
+  isolation: isolate;
+}
+.arcade:has(.stage-side[data-scene]) .lineup::before {
+  content: '';
+  position: absolute;
+  inset: 0 -12vw;
+  z-index: -1;
+  background: #090a0ef5;
+}
+.arcade:has(.stage-side[data-scene]) .cast-palette {
+  background: transparent;
+}
+.draw-options .switch-row:only-child {
+  margin-inline-start: auto;
+}
+.guide-figure[data-scene] {
+  isolation: isolate;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding-inline: 7%;
+}
+.guide-figure[data-scene]:before {
+  content: '';
+  position: absolute;
+  inset: -4% -8% -9%;
+  z-index: -1;
+  background: #070709 var(--scene-art) 70% 50% / cover;
+  mask-image: linear-gradient(transparent, black 10% 78%, transparent);
+}
+.guide-figure[data-scene] > .fighter-art {
+  grid-row: 1;
+  grid-column: 2;
+}
+.guide-figure[data-scene] > div {
+  grid-row: 1;
+  grid-column: 1;
+  text-align: left;
+  justify-self: start;
+  padding: 2%;
+  display: flex;
+  flex-direction: column;
+}
+.guide-figure[data-scene] small {
+  order: 1;
+  font:
+    400 clamp(26px, 6.6dvmax, 123px)/0.97 'Road Rage',
+    var(--display);
+  color: white;
+  text-wrap: balance;
+  letter-spacing: 0;
+  transform: rotate(-3deg);
+  text-shadow:
+    1px 2px 1px black,
+    2px 3px 1px var(--scene-edge);
+}
+.guide-figure[data-scene] strong {
+  order: 2;
+  margin-block-start: 1.5dvmin;
+  color: var(--scene-spark);
+  font-size: clamp(16px, 3dvmax, 51px);
+}
+.guide-figure[data-scene] b {
+  display: none;
+}
+.spot-art[data-scene] {
+  isolation: isolate;
+}
+.spot-art[data-scene]:before {
+  content: '';
+  position: absolute;
+  inset: -8% -8% -28%;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--scene-art) 72% center/cover;
+  mask-image: linear-gradient(black 75%, transparent);
+}
+.editor-spotlight {
+  overflow: hidden;
+}
+.result-card[data-scene]:not([data-paint]) .match-art {
+  isolation: isolate;
+}
+.result-card[data-scene]:not([data-paint]) .match-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--scene-art) 75% 50% / cover;
+  mask-image: linear-gradient(90deg, #000 51%, transparent);
+  opacity: 0.88;
+}
+.match-grid[data-count='2']
+  .result-card[data-scene]:not([data-paint]):nth-child(2)
+  .match-art:before {
+  mask-image: linear-gradient(270deg, #000 51%, transparent);
+}

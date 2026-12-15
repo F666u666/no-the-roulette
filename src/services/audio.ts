@@ -14,7 +14,8 @@ const levels: Record<Sound, number> = {
   rush: 0.65,
   drop: 0.64,
   rise: 0.64,
-  perfect: 0.38,
+  focus: 0.64,
+  prism: 0.65,
   win: 0.58,
   loss: 0.47,
 };
@@ -81,7 +82,7 @@ export function playSound(
   event: Sound,
   enabled: boolean,
   rate = 1,
-  entrance: Entrance = 'drive',
+  entrance: Entrance | 'focus' | 'prism' = 'drive',
   delayMs = 0,
 ) {
   const key: Sound = event === 'reveal' && entrance !== 'drive' ? entrance : event;

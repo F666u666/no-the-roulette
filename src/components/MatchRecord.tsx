@@ -1,7 +1,7 @@
 import { Check, Trophy, XCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import type { DrawRecord, MatchOutcome, MatchBonus } from '../models/types';
-import { fighterById } from '../data/fighters';
+import { fighterById } from '../data/lineup';
 import {
   gameDay,
   normalBonus,

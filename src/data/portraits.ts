@@ -1,5 +1,5 @@
 import type { Player } from '../models/types';
-import { fighterById } from './fighters';
+import { fighterById } from './lineup';
 export const featured = ['01', '03', '06', '08', '61', '71', '04', '60', '63', '82'];
 export function portraitFor(player: Player, index: number) {
   const hero = featured[index % featured.length];

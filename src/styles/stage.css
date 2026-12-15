@@ -51,8 +51,7 @@
 .result-card footer button,
 .match-dock,
 .score-line,
-.recent,
-.result-perfect {
+.recent {
   display: flex;
   align-items: center;
 }
@@ -204,16 +203,6 @@
 }
 .result-card header button[aria-pressed='true'] {
   color: var(--gold);
-}
-.result-perfect {
-  gap: 3px;
-  letter-spacing: 0.03em;
-  transform: skew(-9deg);
-  font: 900 15px var(--display);
-  color: var(--gold);
-}
-.result-perfect svg {
-  font-size: 15px;
 }
 .match-face {
   --axis: 50%;
@@ -652,10 +641,6 @@
   .result-card header button:not(:first-child) span {
     display: none;
   }
-  .result-card header .result-perfect {
-    font-size: 0;
-    gap: 0;
-  }
   .score-line {
     gap: 4px;
   }
@@ -733,7 +718,6 @@
     gap: 4px;
   }
   .result-card header strong + svg,
-  .result-perfect,
   .result-card footer > button span,
   .result-card footer .outcome-buttons button svg {
     display: none;

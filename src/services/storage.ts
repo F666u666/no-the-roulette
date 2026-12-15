@@ -2,6 +2,7 @@ import type { AppData, Player, DrawRecord } from '../models/types';
 import { fighters } from '../data/fighters';
 import { defaultData } from '../data/defaults';
 import { validBonus } from './drawHistory';
+import { previousSlot, tickets } from '../data/slots';
 const DB = 'no-the-roulette';
 const STORE = 'app';
 let connection: Promise<IDBDatabase> | undefined;
@@ -57,6 +58,7 @@ export function migrate(value: unknown): AppData {
       p.icon > 11 ||
       !Array.isArray(p.candidates) ||
       p.candidates.some((id) => !ids.has(id)) ||
+      new Set(p.candidates).size !== p.candidates.length ||
       (p.lastFighter !== null && !ids.has(p.lastFighter))
     )
       throw new Error('保存されたプレイヤー情報を読み込めません。');
@@ -94,6 +96,11 @@ export function migrate(value: unknown): AppData {
   }
   return {
     ...d,
+    players: d.players.map((p) => ({
+      ...p,
+      candidates: tickets(p.candidates),
+      lastFighter: previousSlot(p.lastFighter),
+    })),
     drawHistory,
     selected: [...new Set(d.selected.filter((id) => playerIds.has(id)))],
     editingPlayer:

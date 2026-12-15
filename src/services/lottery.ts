@@ -1,4 +1,5 @@
 import type { Player, Results } from '../models/types';
+import { tickets } from '../data/slots';
 export type Random = () => number;
 const UINT32_RANGE = 0x100000000;
 export function random(): number {
@@ -172,15 +173,13 @@ export function drawAll(
 ): Results | null {
   const pools = players.map((p) => ({
     id: p.id,
-    choices: [...new Set(p.candidates)].filter((id) => !exclude || id !== p.lastFighter),
+    choices: tickets(p.candidates,exclude ? p.lastFighter : null),
   }));
   if (!feasible(pools)) return null;
   return Object.assign({}, ...components(pools).map((group) => sampleComponent(group, rng)));
 }
 export function drawOne(player: Player, exclude: boolean, rng: Random = random): string | null {
   // Other displayed players do not constrain this player's individual reroll.
-  const available = [...new Set(player.candidates)].filter(
-    (id) => !exclude || id !== player.lastFighter,
-  );
+  const available = tickets(player.candidates, exclude ? player.lastFighter : null);
   return available.length ? available[randomBelow(available.length, rng)] : null;
 }

@@ -1,15 +1,6 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import ts from 'typescript';
-const loadTs = async (file) => {
-  const source = await readFile(file, 'utf8');
-  const code = ts.transpileModule(source, {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
-  }).outputText;
-  return import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
-};
-const { drawAll } = await loadTs('src/services/lottery.ts');
-const { fighters } = await loadTs('src/data/fighters.ts');
+import {drawAll,fighters} from './load-logic.mjs';
 const roster = fighters.slice(0, 40),
   candidates = roster.map((f) => f.id),
   index = new Map(candidates.map((id, i) => [id, i]));
@@ -69,7 +60,7 @@ const report = {
     resetPreviousAtSetStart: true,
     randomSource: 'Unmodified production Web Crypto getRandomValues; no injected RNG',
     path: 'drawAll([player], true), same as one-player START',
-    candidateSelection: 'First 40 entries in official roster order; labels do not affect sampling',
+    candidateSelection: 'First 40 playable slots in lineup order; labels do not affect sampling',
   },
   lotterySourceSha256: createHash('sha256')
     .update(await readFile('src/services/lottery.ts'))

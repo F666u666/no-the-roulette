@@ -1,24 +1,17 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import ts from 'typescript';
+import { writeFile, mkdir } from 'node:fs/promises';
+import {drawAll,drawOne,fighters} from './load-logic.mjs';
 import { performance } from 'node:perf_hooks';
-const src = await readFile('src/services/lottery.ts', 'utf8');
-const js = ts.transpileModule(src, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
-}).outputText;
-const { drawAll, drawOne } = await import(
-  'data:text/javascript;base64,' + Buffer.from(js).toString('base64')
-);
 const player = (id, candidates, lastFighter = null) => ({ id, candidates, lastFighter });
-const candidates = Array.from({ length: 40 }, (_, i) => String(i));
+const candidates = fighters.slice(0,40).map(f=>f.id);
 const trials = 100000;
 const single = Array(40).fill(0),
   solo = player('solo', candidates);
-for (let i = 0; i < trials; i++) single[Number(drawOne(solo, false))]++;
+for (let i = 0; i < trials; i++) single[candidates.indexOf(drawOne(solo, false))]++;
 const players = Array.from({ length: 4 }, (_, i) => player(String(i), candidates));
 const shared = players.map(() => Array(40).fill(0));
 for (let i = 0; i < trials; i++) {
   const result = drawAll(players, false);
-  players.forEach((p, j) => shared[j][Number(result[p.id])]++);
+  players.forEach((p, j) => shared[j][candidates.indexOf(result[p.id])]++);
 }
 const mixed = { ab: 0, ac: 0, bc: 0 };
 for (let i = 0; i < 60000; i++) {
@@ -26,7 +19,7 @@ for (let i = 0; i < 60000; i++) {
   mixed[r.A + r.B]++;
 }
 const timings = [];
-const ten = Array.from({ length: 10 }, (_, i) => player(String(i), candidates, String(i)));
+const ten = Array.from({ length: 10 }, (_, i) => player(String(i), candidates, candidates[i]));
 for (let i = 0; i < 20; i++) {
   const before = performance.now();
   drawAll(ten, true);
@@ -66,7 +59,7 @@ const report = {
     expectedUniqueAfter40Draws: 40 * (1 - (39 / 40) ** 40),
   },
   passed:
-    stats.every((s) => s.chiSquared < 100) && summary(Object.values(mixed), 60000).chiSquared < 30,
+    stats.every((s) => s.counts.reduce((x,y)=>x+y,0)===trials && s.chiSquared < 100) && summary(Object.values(mixed), 60000).chiSquared < 30,
 };
 await mkdir('reports', { recursive: true });
 await writeFile('reports/randomness-audit.json', JSON.stringify(report, null, 2) + '\n');

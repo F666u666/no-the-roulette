@@ -3,7 +3,6 @@ import { AnimatedNumber } from '../components/AnimatedNumber';
 import {
   ArrowsClockwise,
   Rewind,
-  Star,
   SquaresFour,
   Rows,
   CaretRight,
@@ -13,9 +12,12 @@ import {
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import type { Player, Results as ResultMap, DrawRecord, MatchOutcome } from '../models/types';
-import { fighterById } from '../data/fighters';
+import { fighterById } from '../data/lineup';
 import { FighterArt } from '../components/Art';
-import { entranceFor } from '../services/casting';
+import { sceneStyle, stageFor } from '../services/backdrop';
+import { soundFor } from '../services/casting';
+import { IllustratedCut } from '../components/IllustratedCut';
+import { isPainted, cutCue } from '../services/cutIn';
 import { StageArt } from '../components/StageArt';
 import { playSound } from '../services/audio';
 import type { Fighter } from '../models/types';
@@ -33,14 +35,12 @@ import {
 function FighterSpot({
   fighter,
   blue,
-  perfect,
   interactive,
   sound,
   compact,
 }: {
   fighter: Fighter;
   blue: boolean;
-  perfect: boolean;
   interactive: boolean;
   sound: boolean;
   compact: boolean;
@@ -50,7 +50,11 @@ function FighterSpot({
   if (!interactive)
     return (
       <div className="match-art">
-        <StageArt mode="still" fighter={fighter} blue={blue} small={compact} />
+        {isPainted(fighter.id) ? (
+          <IllustratedCut id={fighter.id} format="portrait" mode="still" />
+        ) : (
+          <StageArt mode="still" fighter={fighter} blue={blue} small={compact} />
+        )}
       </div>
     );
   return (
@@ -60,19 +64,27 @@ function FighterSpot({
       onClick={() => {
         const now = performance.now();
         if (now < locked.current) return;
-        locked.current = now + 810;
+        locked.current = now + (isPainted(fighter.id) ? 1180 : 810);
         setTake((t) => t + 1);
-        playSound('reveal', sound, 1, entranceFor(fighter.id));
+        playSound('reveal', sound, 1, soundFor(fighter.id), isPainted(fighter.id) ? cutCue : 0);
       }}
     >
-      <StageArt
-        key={take}
-        fighter={fighter}
-        blue={blue}
-        perfect={perfect}
-        mode={take ? 'arrival' : 'idle'}
-        small={compact}
-      />
+      {isPainted(fighter.id) ? (
+        <IllustratedCut
+          key={take}
+          id={fighter.id}
+          format="portrait"
+          mode={take ? 'play' : 'still'}
+        />
+      ) : (
+        <StageArt
+          key={take}
+          fighter={fighter}
+          blue={blue}
+          mode={take ? 'arrival' : 'idle'}
+          small={compact}
+        />
+      )}
     </button>
   );
 }
@@ -86,7 +98,6 @@ export function Results({
   round,
   busy,
   replay,
-  perfects,
   sound = false,
   reroll,
   again,
@@ -108,7 +119,6 @@ export function Results({
   round: number;
   busy: boolean;
   replay?: () => void;
-  perfects: string[];
   sound?: boolean;
   reroll: (id: string) => void;
   again: () => void;
@@ -214,11 +224,7 @@ export function Results({
                 <div className="board-copy">
                   <div>
                     <b>{i + 1}P</b>
-                    {held ? (
-                      <LockSimple weight="fill" />
-                    ) : (
-                      perfects.includes(p.id) && <Star weight="fill" />
-                    )}
+                    {held && <LockSimple weight="fill" />}
                     {entry.outcome && <em>{entry.outcome === 'win' ? '勝' : '敗'}</em>}
                     <CaretRight weight="bold" />
                   </div>
@@ -228,13 +234,16 @@ export function Results({
               </button>
             );
           const today = recordsForDay(records, p.id, day);
-          const stats = tally(today.filter((r) => r.fighterId === f.id));
+          const stats = tally(recordsForDay(today, p.id, day, f.id));
           const recent = today.filter((r) => r.outcome).slice(-5);
           const previousDay = gameDay(entry.at) !== day;
           return (
             <article
               key={p.id}
               className="result-card"
+              data-scene={stageFor(f.id)}
+              style={sceneStyle(f.id)}
+              data-paint={isPainted(f.id) ? f.id : undefined}
               tabIndex={-1}
               aria-label={p.name + '　' + f.name}
               data-held={held}
@@ -248,11 +257,6 @@ export function Results({
                 >
                   <b>{i + 1}P</b>
                   <strong>{p.name}</strong>
-                  {perfects.includes(p.id) && (
-                    <span className="result-perfect" aria-label="パーフェクト">
-                      <Star weight="fill" /> PERFECT
-                    </span>
-                  )}
                   <ClockCounterClockwise />
                 </button>
                 {count > 1 && (
@@ -284,7 +288,6 @@ export function Results({
                   blue={i % 2 === 1}
                   compact={count > 2}
                   sound={sound}
-                  perfect={perfects.includes(p.id)}
                   interactive={!!replay && !busy}
                 />
                 <div className="result-label" data-long={f.name.length > 8}>

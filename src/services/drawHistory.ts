@@ -1,4 +1,5 @@
 import type { DrawRecord, Player, Results, MatchOutcome, MatchBonus } from '../models/types';
+import { slot, tickets, previousSlot } from '../data/slots';
 export const normalBonus: MatchBonus = {
   version: 1,
   threeStocks: false,
@@ -90,11 +91,11 @@ export function createDrawRecords(
       id: makeId(),
       playerId: p.id,
       playerName: p.name,
-      fighterId: results[p.id],
+      fighterId: slot(results[p.id]),
       at,
-      candidates: [...new Set(p.candidates)],
+      candidates: tickets(p.candidates),
       excludePrevious: exclude,
-      previousFighter: p.lastFighter,
+      previousFighter: previousSlot(p.lastFighter),
       kind,
       outcome: null,
     }));
@@ -107,7 +108,9 @@ export function recordsForDay(
 ): DrawRecord[] {
   return records.filter(
     (r) =>
-      r.playerId === playerId && gameDay(r.at) === day && (!fighterId || r.fighterId === fighterId),
+      r.playerId === playerId &&
+      gameDay(r.at) === day &&
+      (!fighterId || slot(r.fighterId) === slot(fighterId)),
   );
 }
 export function tally(records: readonly DrawRecord[]) {

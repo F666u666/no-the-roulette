@@ -1,5 +1,6 @@
 import type { AppData, Player } from '../models/types';
 import { fighters } from '../data/fighters';
+import { tickets } from '../data/slots';
 import { createPlayer } from '../data/defaults';
 
 export interface SharedPlayer {
@@ -7,6 +8,11 @@ export interface SharedPlayer {
   candidates: string[];
 }
 const fighterIds = new Set(fighters.map((f) => f.id));
+class NoPlayableFighters extends Error {
+  constructor() {
+    super('Miiのみの登録です。Mii以外の候補を選び直して共有してください。');
+  }
+}
 const invalid = () =>
   new Error('共有リンクを読み込めません。送り主にリンクを作り直してもらってください。');
 
@@ -28,7 +34,9 @@ function validate(value: unknown): SharedPlayer {
     new Set(p.candidates).size !== p.candidates.length
   )
     throw invalid();
-  return { name: p.name.trim(), candidates: [...p.candidates] as string[] };
+  const candidates = tickets(p.candidates as string[]);
+  if (!candidates.length) throw new NoPlayableFighters();
+  return { name: p.name.trim(), candidates };
 }
 
 /** The fragment stays on the receiving device; no server or account is needed. */
@@ -58,7 +66,8 @@ export function readPlayerHash(hash: string): SharedPlayer | null {
     );
     if (payload.app !== 'no-the-roulette' || payload.v !== 1) throw invalid();
     return validate(payload);
-  } catch {
+  } catch (e) {
+    if (e instanceof NoPlayableFighters) throw e;
     throw invalid();
   }
 }
@@ -70,7 +79,8 @@ export function readPlayerLink(text: string): SharedPlayer {
     const player = readPlayerHash(url.hash);
     if (!player) throw invalid();
     return player;
-  } catch {
+  } catch (e) {
+    if (e instanceof NoPlayableFighters) throw e;
     throw invalid();
   }
 }

@@ -1,17 +1,17 @@
 import { cubicBezier } from 'motion';
 
-// The artist's coordinate system is the source image, top-left origin.
-// All joints reference the original texture. No secondary character images.
-export const appealIds = ['60', '63', '40'] as const;
+// One room, two animation techniques. Only the Pikmin performance uses the mesh.
+export const appealIds = ['60', '63', '61', '40'] as const;
 export type Performer = (typeof appealIds)[number];
 export const canAppeal = (id: string): id is Performer =>
   (appealIds as readonly string[]).includes(id);
 export const appealLength = 1190;
 export const appealCue = 220;
 export const poses: Record<Performer, string> = {
-  '60': '気合い',
-  '63': '決めポーズ',
+  '60': '静から動へ',
+  '63': '振り向き',
   '40': '引っぱれ！',
+  '61': '目覚め',
 };
 const anticipate = cubicBezier(0.42, 0, 0.65, 1);
 const snap = cubicBezier(0.16, 1, 0.3, 1);
@@ -68,88 +68,6 @@ type Rig = {
   bones: (t: number, idle: number) => Bone[];
 };
 
-// Elbows stay together while the shoulders compress, head goes down, eyes
-// come up first. Feet remain planted. Each end of the headband has its own lag.
-const stance: Rig = {
-  width: 784,
-  height: 1100,
-  weights(x, y) {
-    const hips = fade(1020, 480, y);
-    const head =
-      fade(226, 173, y) * fade(538, 480, x) * (1 - fade(180, 187, y) * (1 - fade(274, 349, x)));
-    const chest = fade(474, 354, y);
-    const sash = fade(334, 219, x) * fade(410, 480, y) * fade(610, 540, y);
-    const tail = head * fade(355, 188, x);
-    const band1 = tail * fade(131, 113, y + (x - 287) * 0.15);
-    const band2 = tail - band1;
-    const upper = (1 - head) * chest;
-    const floor = (1 - chest) * (1 - sash);
-    return [
-      [0, floor * (1 - hips)],
-      [1, floor * hips],
-      [2, upper],
-      [3, head - tail],
-      [4, band1],
-      [5, band2],
-      [6, sash * (1 - chest)],
-    ];
-  },
-  bones(t, idle) {
-    const { load, pose, recoil } = action(t);
-    const lag = action(t - 120);
-    const breath = Math.sin(idle * 2.62);
-    const pulse = pose + 0.22 * recoil;
-    const up = -28 * pulse + 42 * load;
-    const hip = joint(
-      380,
-      564,
-      1.8 * load - 1.25 * pose,
-      -18 * load + 7 * pose,
-      24 * load - 5 * pose,
-    );
-    const chest = joint(
-      395,
-      422,
-      -4.7 * load + 2.3 * pulse,
-      13 * load - 4 * pose,
-      up - breath * 4,
-      1 + 0.058 * pulse - 0.025 * load,
-      1 + 0.015 * breath - 0.052 * load,
-    );
-    const head = joint(
-      424,
-      192,
-      -10 * load + 7.5 * pulse,
-      -10 * load - 2 * pulse,
-      12 * load - 4 * pose,
-      1,
-      1,
-      chest,
-    );
-    const tails = (side: number) =>
-      joint(
-        368,
-        125,
-        (side === 1 ? 1 : 0.68) *
-          (6 * Math.sin(idle * 3.4 + side) - 9 * lag.load + 18 * lag.pose - 12 * pose),
-        0,
-        0,
-        1 + 0.06 * lag.pose,
-        1,
-        head,
-      );
-    return [
-      rest,
-      hip,
-      chest,
-      head,
-      tails(1),
-      tails(-1),
-      joint(343, 459, 7 * lag.pose - 14 * lag.load + 2 * breath, 0, 0, 1, 1, hip),
-    ];
-  },
-};
-
 function jump(t: number) {
   const p = unit(t / 420);
   return 4 * p * (1 - p); // parabolic trajectory with a level landing
@@ -198,77 +116,11 @@ const pull: Rig = {
   },
 };
 
-const turn: Rig = {
-  width: 1000,
-  height: 1021,
-  weights(x, y) {
-    const upper = fade(517, 342, y);
-    const head = fade(247, 189, y) * fade(358, 426, x) * fade(589, 525, x);
-    const hairL = fade(393, 153, x) * fade(579, 435, y);
-    const hairR = fade(560, 838, x) * fade(770, 494, y);
-    const hair = hairL + hairR;
-    const headW = (1 - hair) * head;
-    const body = 1 - hair - headW;
-    const pelvis = fade(940, 482, y);
-    const arm = fade(476, 619, x) * fade(260, 361, y) * fade(529, 426, y);
-    return [
-      [4, hairL],
-      [5, hairR],
-      [3, headW],
-      [2, body * upper * (1 - arm)],
-      [6, body * upper * arm],
-      [1, body * (1 - upper) * pelvis],
-      [0, body * (1 - upper) * (1 - pelvis)],
-    ];
-  },
-  bones(t, idle) {
-    const { load, pose, recoil } = action(t);
-    const lag = action(t - 120);
-    const pulse = pose + 0.2 * recoil;
-    const breath = Math.cos(idle * 2.43);
-    const hip = joint(
-      440,
-      523,
-      5 * load - 5 * pulse,
-      48 * load - 53 * pulse + breath * 3,
-      31 * load - 4 * pulse,
-    );
-    const core = joint(
-      442,
-      431,
-      -11 * load + 9 * pulse + breath * 0.65,
-      -34 * load + 28 * pulse,
-      23 * load - 14 * pulse - 2 * breath,
-    );
-    const head = joint(466, 213, -11 * pulse + 7 * load, -6 * pulse, 2 * breath, 1, 1, core);
-    const curl = lag.pose - pose;
-    const sweep = lag.load - load;
-    return [
-      rest,
-      hip,
-      core,
-      head,
-      joint(367, 296, 9 * curl - 8 * sweep + breath * 2, 5 * lag.pose, 12 * lag.load, 1, 1, core),
-      joint(
-        509,
-        294,
-        -3 * curl + 4 * sweep - breath * 1.8,
-        12 * lag.pose,
-        -14 * lag.load,
-        1,
-        1,
-        core,
-      ),
-      joint(478, 303, -14 * pulse + 11 * load, 0, -6 * pose, 1, 1, core),
-    ];
-  },
-};
-const rigs: Record<Performer, Rig> = { '60': stance, '40': pull, '63': turn };
-
 // Precompute sparse weights in image space once. Only rigid joint matrices
 // and weighted vertex positions change per frame. UVs never change.
-export function buildSkin(id: Performer) {
-  const rig = rigs[id];
+export function buildSkin(id: '40') {
+  if (id !== '40') throw new Error('Only Olimar uses an articulated cutout');
+  const rig = pull;
   const { width, height } = rig;
   const coords: number[] = [],
     bindings: number[] = [],
@@ -295,7 +147,7 @@ export function buildSkin(id: Performer) {
       }
   }
   const lines = Array.from({ length: ny + 1 }, (_, i) => (i / ny) * height);
-  if (id === '40') {
+  {
     // Route UV seams through clear pixels. The two independent jump arcs
     // must not stretch the points on the helmet or on the flower stem.
     const boundary = (xy: number[][]) => (y: number) => {
@@ -343,17 +195,6 @@ export function buildSkin(id: Performer) {
     panel(36, splitY, boundary(left), boundary(right));
     panel(2, splitY, () => 0, boundary(left), 1);
     panel(2, splitY, boundary(right), () => width, 2);
-  } else {
-    if (id === '60') {
-      lines.push(178, 180, 187, 190);
-      lines.sort((a, b) => a - b);
-    }
-    panel(
-      56,
-      lines,
-      () => 0,
-      () => width,
-    );
   }
   const indices = new Uint16Array(triangles);
   const restXY = new Float32Array(coords);

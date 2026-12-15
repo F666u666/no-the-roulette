@@ -2,13 +2,12 @@ import { getFraming } from '../data/framing';
 import { useEffect, useRef } from 'react';
 import type { Fighter } from '../models/types';
 import { entranceFor } from '../services/casting';
-import { canAppeal } from '../services/appeals';
 import { AppealArt } from './AppealArt';
 import { FighterArt } from './Art';
 
 // A finite localised splash of metal sparks. Fixed initial velocities and
 // time-based ballistic arcs keep the landing consistent across refresh rates.
-function FloorSparks({ blue, boost, delay }: { blue: boolean; boost: boolean; delay: number }) {
+function FloorSparks({ blue, delay }: { blue: boolean; delay: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -23,14 +22,14 @@ function FloorSparks({ blue, boost, delay }: { blue: boolean; boost: boolean; de
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
     ctx.globalCompositeOperation = 'lighter';
-    const dots = Array.from({ length: boost ? 70 : 42 }, (_, i) => ({
+    const dots = Array.from({ length: 46 }, (_, i) => ({
       x: w * (0.41 + ((i * 37) % 100) * 0.0018),
       vx: (i % 2 ? 1 : -1) * w * (0.095 + ((i * 61) % 100) * 0.0055),
       vy: -h * (0.35 + ((i * 39) % 100) * 0.014),
       gravity: h * (2.8 + ((i * 13) % 100) * 0.048),
       delay: 0.072 + 0.0015 * ((i * 29) % 100),
       life: 0.4 + 0.0038 * ((i * 47) % 100),
-      color: i % 4 === 0 ? '#f0eeee' : boost ? '#ffd594' : blue ? '#65c9ff' : '#ff6357',
+      color: i % 4 === 0 ? '#f0eeee' : blue ? '#65c9ff' : '#ff6357',
     }));
     const start = performance.now() + delay;
     let frame = 0;
@@ -59,7 +58,7 @@ function FloorSparks({ blue, boost, delay }: { blue: boolean; boost: boolean; de
     }
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
-  }, [blue, boost, delay]);
+  }, [blue, delay]);
   return <canvas className="ground-fx" ref={ref} />;
 }
 
@@ -67,7 +66,6 @@ export function StageArt({
   fighter,
   blue = false,
   mode = 'preview',
-  perfect = false,
   small = false,
   delay = 0,
   tempo = 1,
@@ -75,19 +73,19 @@ export function StageArt({
   fighter: Fighter;
   blue?: boolean;
   mode?: 'preview' | 'arrival' | 'idle' | 'still';
-  perfect?: boolean;
   small?: boolean;
   delay?: number;
   tempo?: number;
 }) {
-  const [, , , cx, base, coverage] = getFraming(fighter.id);
+  const [, , , cx, base, coverage] =
+    fighter.id === '33' ? [50, 40, 40, 50, 98, 41] : getFraming(fighter.id);
   const adjustment = {
     '--entrance-delay': delay + 'ms',
     '--body-zoom': Math.max(0.93, Math.min(1.04, Math.pow(34 / coverage, 0.14))),
     '--balance': Math.max(-3, Math.min(3, (50 - cx) * 0.4)) + '%',
     '--ground': Math.min(2, 99 - base) + '%',
   } as React.CSSProperties;
-  const performanceEnabled = canAppeal(fighter.id) && !small && mode !== 'still';
+  const performanceEnabled = fighter.id === '40' && !small && mode !== 'still';
   return (
     <div
       style={adjustment}
@@ -118,7 +116,7 @@ export function StageArt({
       {mode === 'arrival' && (
         <>
           <i className="floor-cut" />
-          {!small && <FloorSparks blue={blue} boost={perfect} delay={delay} />}
+          {!small && <FloorSparks blue={blue} delay={delay} />}
         </>
       )}
     </div>

@@ -18,6 +18,8 @@ import './styles/options.css';
 import './styles/records.css';
 import './styles/appeal.css';
 import './styles/bout.css';
+import './styles/cinema.css';
+import './styles/entrance.css';
 import { preferLandscape } from './services/orientation';
 preferLandscape();
 ReactDOM.createRoot(document.getElementById('root')!).render(

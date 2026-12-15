@@ -1,6 +1,7 @@
 import type { DrawRecord, Player } from '../models/types';
 import { gameDay, recordPoints, tally } from './drawHistory';
-import { fighters } from '../data/fighters';
+import { ledger } from '../data/lineup';
+import { slot, tickets } from '../data/slots';
 
 export const periods = ['対戦日', '7日間', '30日間', '累計'] as const;
 export type Period = (typeof periods)[number];
@@ -33,12 +34,13 @@ export function summarize(records: DrawRecord[], player: Player, end: string, pe
   const buckets = new Map<string, DrawRecord[]>();
   const last = new Map<string, number>();
   entries.forEach((r, i) => {
-    if (!buckets.has(r.fighterId)) buckets.set(r.fighterId, []);
-    buckets.get(r.fighterId)!.push(r);
-    last.set(r.fighterId, i);
+    const key = slot(r.fighterId);
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key)!.push(r);
+    last.set(key, i);
   });
-  const pool = new Set(player.candidates);
-  const rows = fighters
+  const pool = new Set(tickets(player.candidates));
+  const rows = ledger
     .filter((f) => pool.has(f.id) || buckets.has(f.id))
     .map((f) => {
       const list = buckets.get(f.id) ?? [];

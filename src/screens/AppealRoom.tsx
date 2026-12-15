@@ -7,6 +7,9 @@ import {
   Play,
 } from '@phosphor-icons/react';
 import { FighterArt } from '../components/Art';
+import { IllustratedCut } from '../components/IllustratedCut';
+import { soundFor } from '../services/casting';
+import { isPainted, cutCue } from '../services/cutIn';
 import { AppealArt } from '../components/AppealArt';
 import { fighterById } from '../data/fighters';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -27,6 +30,7 @@ export function AppealRoom({ initial, back, sound, compare = false }: Props) {
   const clock = useRef<HTMLInputElement>(null);
   const goBack = useRef<HTMLButtonElement>(null);
   const selected = fighterById[id];
+  const painted = isPainted(id);
   const speed = slow ? 0.5 : 1;
   useEffect(() => {
     goBack.current?.focus({ preventScroll: true });
@@ -46,19 +50,14 @@ export function AppealRoom({ initial, back, sound, compare = false }: Props) {
   const replay = () => {
     hush();
     playSound('cut', sound, 1.06);
-    playSound(
-      'reveal',
-      sound,
-      1,
-      id === '40' ? 'rise' : id === '63' ? 'rush' : 'drive',
-      appealCue / speed,
-    );
+    playSound('reveal', sound, 1, soundFor(id), (painted ? cutCue : appealCue) / speed);
     restart(false);
   };
   return (
     <section
       className="showcase"
       data-pair={split}
+      data-paint={painted ? id : undefined}
       aria-label="アピールプレビュー"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -108,18 +107,30 @@ export function AppealRoom({ initial, back, sound, compare = false }: Props) {
         )}
         <div className="animated-art">
           {split && <span>アピール</span>}
-          <div className="showcase-body">
-            <AppealArt
+          {painted ? (
+            <IllustratedCut
               key={id + '-' + take + '-' + split}
-              fighter={selected}
-              mode={cycle ? 'audition' : 'compare'}
+              id={id}
+              format={split ? 'panel' : 'story'}
+              mode={cycle ? 'loop' : 'play'}
               speed={speed}
               time={freeze}
               meter={clock}
             />
-          </div>
+          ) : (
+            <div className="showcase-body">
+              <AppealArt
+                key={id + '-' + take + '-' + split}
+                fighter={selected}
+                mode={cycle ? 'audition' : 'compare'}
+                speed={speed}
+                time={freeze}
+                meter={clock}
+              />
+            </div>
+          )}
         </div>
-        {!split && (
+        {!split && !painted && (
           <div className="showcase-billing" key={id}>
             <small>NO. {selected.number}</small>
             <strong>{poses[id]}</strong>
@@ -134,7 +145,7 @@ export function AppealRoom({ initial, back, sound, compare = false }: Props) {
           <input
             type="range"
             min="0"
-            max="1190"
+            max={painted ? 1180 : 1190}
             step="1"
             ref={clock}
             aria-label="アピールのコマ送り"

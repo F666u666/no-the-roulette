@@ -2,13 +2,35 @@ import { useEffect, useState } from 'react';
 import { assets } from '../data/assets';
 import { assetUrl } from '../data/assetUrl';
 import type { Fighter, Player } from '../models/types';
-export function FighterArt({
-  fighter,
-  portrait = false,
-}: {
-  fighter: Fighter;
-  portrait?: boolean;
-}) {
+import { fighterById as original } from '../data/fighters';
+import { trainer } from '../data/slots';
+
+type ArtProps = { fighter: Fighter; portrait?: boolean };
+export function FighterArt({ fighter, portrait = false }: ArtProps) {
+  // A single hit target and a single accessible name, using the same three
+  // local images as historical matches. No random choice among the three.
+  if (fighter.id === trainer && fighter.number !== original[trainer].number)
+    return (
+      <span
+        className="fighter-art trainer-party"
+        data-portrait={portrait}
+        data-fighter-id={trainer}
+        aria-hidden="true"
+      >
+        <span className="trainer-back">
+          <ImageAsset fighter={original['35']} portrait={portrait} />
+        </span>
+        <span className="trainer-left">
+          <ImageAsset fighter={original['34']} portrait={portrait} />
+        </span>
+        <span className="trainer-front">
+          <ImageAsset fighter={original['33']} portrait={portrait} />
+        </span>
+      </span>
+    );
+  return <ImageAsset fighter={fighter} portrait={portrait} />;
+}
+function ImageAsset({ fighter, portrait = false }: ArtProps) {
   const src = assetUrl(portrait ? fighter.portraitPath : fighter.imagePath);
   const [failed, setFailed] = useState<string | null>(null);
   const [retry, setRetry] = useState<{ url: string; attempt: number } | null>(null);

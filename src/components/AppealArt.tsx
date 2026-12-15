@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import type { Fighter } from '../models/types';
 import { FighterArt } from './Art';
 import { useReducedMotion } from '../hooks/useReducedMotion';
-import { buildSkin, canAppeal, appealLength } from '../services/appeals';
+import { buildSkin, appealLength } from '../services/appeals';
 import { createSurface } from '../services/skinSurface';
 
 export type PoseMode = 'arrival' | 'preview' | 'idle' | 'still' | 'audition' | 'compare';
@@ -27,7 +27,7 @@ export function AppealArt({ fighter, mode, delay = 0, speed = 1, time, meter }: 
     redraw.current?.();
   }, [time]);
   useEffect(() => {
-    if (mode === 'still' || reduce || !canAppeal(fighter.id)) return;
+    if (mode === 'still' || reduce || fighter.id !== '40') return;
     const parent = mount.current;
     const image = parent?.querySelector('img');
     if (!parent || !image) return;

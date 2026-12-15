@@ -4,7 +4,7 @@ import { speeds, type Speed } from '../services/session';
 import { isStandalone } from '../data/assetUrl';
 import { FighterArt } from '../components/Art';
 import { portraitFor } from '../data/portraits';
-import { fighterById } from '../data/fighters';
+import { fighterById } from '../data/lineup';
 import {
   Plus,
   CloudCheck,
@@ -44,9 +44,9 @@ const guide = [
     '固定した人を除いて引き直せます。1人だけ再抽選するときは他の人の表示キャラを除外しません。',
   ],
   [
-    'タップで決定',
-    '1人ずつ発表します。金色の範囲で止めると特別な演出が入ります。抽選結果やポイントは変わりません。',
-    '結果は開始時に確定します。演出に出る顔は最大7体です。画面に収まらない候補も抽選に含まれます。',
+    '候補と発表',
+    '全84枠。Miiは対象外です。ゼニガメ・フシギソウ・リザードンはポケモントレーナー1枠で抽選します。',
+    '抽選を押すとそのまま発表します。2人以上では「1人ずつ発表」も選べます。どちらも追加の操作は不要です。',
   ],
   [
     '履歴とポイント',
@@ -161,7 +161,6 @@ export function Settings({
         mode="demo"
         entries={demo}
         duration={speeds[speed]}
-        previous={[]}
         soundOn={data.sound}
         onDone={() => setDemo(null)}
       />

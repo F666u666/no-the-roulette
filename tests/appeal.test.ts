@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { action, appealIds, appealLength, buildSkin, canAppeal } from '../src/services/appeals';
+import { action, appealLength, buildSkin, canAppeal } from '../src/services/appeals';
 import { fighters } from '../src/data/fighters';
 
-describe('Authored appeal deformation', () => {
+describe('Appeal selection and Pikmin choreography', () => {
   it('does not substitute a character or match the wrong fighter', () => {
     expect(
       fighters
         .filter((f) => canAppeal(f.id))
         .map((f) => f.name)
         .sort(),
-    ).toEqual(['ベヨネッタ', 'リュウ', 'ピクミン&オリマー'].sort());
+    ).toEqual(['ベヨネッタ', 'リュウ', 'ピクミン&オリマー', 'クラウド'].sort());
     expect(canAppeal('')).toBe(false);
   });
   it('winds up, locks the pose, and settles before the result opens', () => {
@@ -18,7 +18,8 @@ describe('Authored appeal deformation', () => {
     expect(action(400).pose).toBeCloseTo(1, 4);
     expect(action(appealLength)).toEqual(action(0));
   });
-  it.each(appealIds)('%s remains finite and deterministic at different frame rates', (id) => {
+  it('the Pikmin jump stays finite and deterministic at different frame rates', () => {
+    const id = '40';
     const a = buildSkin(id);
     const b = buildSkin(id);
     for (let tick = 0; tick <= 65; tick++) {

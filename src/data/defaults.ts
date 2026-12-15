@@ -1,4 +1,4 @@
-import { fighters } from './fighters';
+import { fighters } from './lineup';
 import { colorForName, iconForName } from '../utils/identity';
 import type { AppData, Player } from '../models/types';
 export const initialNames = [

@@ -170,53 +170,6 @@
   background: var(--lamp);
   scale: 1.21;
 }
-.draw-stage[data-waiting='true'] .scan-cell img {
-  filter: brightness(0.88) saturate(0.83);
-}
-.draw-stage .tap-deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(210px, 40%);
-  width: min(100%, 1080px);
-  align-items: center;
-  gap: 4dvmax;
-  justify-self: center;
-  padding: 2dvmin 0 5dvmin;
-}
-.tap-info {
-  text-align: center;
-}
-.strike-meter {
-  position: relative;
-  background: #eeeefa2b;
-  height: clamp(11px, 2dvmin, 19px);
-  margin: 0 6px 12px;
-}
-.strike-meter span {
-  position: absolute;
-  inset: 0 auto 0 50%;
-  width: var(--target);
-  transform: translateX(-50%);
-  background: #f2cf8b;
-  box-shadow: 0 0 18px #e79d3440;
-}
-.strike-meter div {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-.strike-meter i {
-  position: absolute;
-  inset: -6px auto -6px -2px;
-  background: #fff;
-  width: 4px;
-  box-shadow:
-    0 0 4px #000,
-    0 0 12px 2px #fff8;
-}
-.tap-deck .tap-info small {
-  font-size: clamp(11px, 1.6dvmax, 19px);
-  color: #e6e7ed;
-}
 .pass-hint {
   position: absolute;
   bottom: calc(var(--safe-bottom) + 2.5dvmin);
@@ -240,12 +193,8 @@
 .billboard[data-blue='true'] {
   --path: 1;
 }
-.billboard[data-perfect='true'] {
-  --lamp: #f9d891;
-}
 .key-light,
 .impact-art,
-.stage-number,
 .splash-caption {
   position: absolute;
   pointer-events: none;
@@ -271,7 +220,7 @@
   background: linear-gradient(90deg, transparent, var(--lamp), #fff);
   mix-blend-mode: screen;
   opacity: 0;
-  animation: light-blade 470ms var(--interaction-ease) 170ms;
+  animation: light-blade 470ms var(--interaction-ease) var(--contact);
 }
 .impact-art {
   inset: 1% 2% 12%;
@@ -284,7 +233,8 @@
   text-shadow:
     0 2px 9px #000d,
     0 0 28px #010108;
-  animation: title-strike 340ms var(--interaction-ease) 272ms both;
+  animation: title-strike calc(340ms / var(--cue-speed)) var(--interaction-ease)
+    calc(var(--contact) + 105ms / var(--cue-speed)) both;
 }
 .splash-caption:before {
   content: '';
@@ -319,23 +269,6 @@
 .splash-english[data-long='true'] {
   font-size: clamp(12px, min(4.4cqw, 5.6cqh), 30px);
 }
-.perfect-sign {
-  padding: 0.15em 0.43em;
-  background: #efd397;
-  color: #15100b;
-  transform: skew(-7deg);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font: 900 clamp(14px, min(6cqw, 6cqh), 32px)/1 var(--display);
-  letter-spacing: 0.07em;
-  text-shadow: none;
-  animation: seat-in 0.24s var(--interaction-ease) 0.4s both;
-  margin-top: 0.48em;
-}
-.perfect-sign svg {
-  font-size: 0.78em;
-}
 .draw-stage[data-players='1'] .impact-art {
   inset: 1% 43% 7% -3%;
 }
@@ -367,15 +300,6 @@
 }
 .draw-stage[data-players='1'] .key-light {
   inset: 0 30% 0 -10%;
-}
-.stage-number {
-  z-index: -2;
-  right: -1%;
-  bottom: -4%;
-  font: 900 min(43cqw, 85cqh)/1 var(--display);
-  color: #eeeef728;
-  transform: skew(-9deg);
-  animation: call-in 500ms var(--interaction-ease) 175ms both;
 }
 .draw-stage[data-players='2'] .billboard:nth-child(2) .splash-caption {
   justify-items: end;
@@ -422,25 +346,9 @@
 .draw-field[data-many='true'] .splash-english {
   display: none;
 }
-.draw-field[data-many='true'] .perfect-sign {
-  position: absolute;
-  right: 2%;
-  bottom: 102%;
-  font-size: 12px;
-}
 @container game (max-width:680px) {
   .draw-stage {
     --edge: 10px;
-  }
-  .draw-stage .tap-deck {
-    gap: 20px;
-    grid-template-columns: 1.35fr 1fr;
-  }
-  .draw-stage .strike-face b {
-    font-size: 14px;
-  }
-  .tap-info small {
-    font-size: 10px;
   }
   .draw-stage > header {
     height: 36px;
@@ -605,7 +513,7 @@
     linear-gradient(90deg, #080810f5, transparent 34% 66%, #080810f2),
     linear-gradient(0deg, #101018, #2a212b75), currentColor;
   clip-path: polygon(0 53%, 100% 40%, 100% 40%, 0 53%);
-  animation: iris-open 286ms cubic-bezier(0.22, 0.9, 0.28, 1) both;
+  animation: iris-open var(--iris-time) cubic-bezier(0.22, 0.9, 0.28, 1) both;
 }
 .intro-streaks {
   position: absolute;
@@ -628,7 +536,7 @@
   mix-blend-mode: screen;
 }
 .intro-cut .close-up {
-  animation: focus-rack 286ms var(--snap) both;
+  animation: focus-rack var(--iris-time) var(--interaction-ease) both;
 }
 .intro-cut .face-anchor {
   filter: drop-shadow(0 1px 10px #10090f9c);
@@ -646,8 +554,8 @@
     clip-path: polygon(0 53%, 100% 40%, 100% 40%, 0 53%);
     opacity: 0;
   }
-  21%,
-  59% {
+  16%,
+  76% {
     clip-path: polygon(0 37%, 100% 19%, 100% 65%, 0 83%);
     opacity: 1;
   }

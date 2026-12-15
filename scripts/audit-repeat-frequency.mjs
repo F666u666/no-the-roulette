@@ -1,11 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import ts from 'typescript';
-const code = ts.transpileModule(await readFile('src/services/lottery.ts', 'utf8'), {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
-}).outputText;
-const { drawOne } = await import(
-  'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
-);
+import { writeFile } from 'node:fs/promises';
+import {fighters,drawOne} from './load-logic.mjs';
 // Exact occupancy probability for independent draws. Choose positions for each labelled fighter.
 function exactOccupancy(category) {
   let dp = Array.from({ length: 51 }, () => [0n, 0n, 0n]);
@@ -55,7 +49,7 @@ const report = {
   },
   simulations: [],
 };
-const candidates = Array.from({ length: 40 }, (_, i) => String(i));
+const candidates = fighters.slice(0,40).map(f=>f.id);
 for (const exclude of [false, true]) {
   const player = { id: 'solo', candidates, lastFighter: null };
   let events = 0,
@@ -68,7 +62,7 @@ for (const exclude of [false, true]) {
       const f = drawOne(player, exclude, rng);
       if (f === null) throw new Error('Unexpected null');
       if (exclude && f === player.lastFighter) throw new Error('Previous fighter repeated');
-      counts[Number(f)]++;
+      counts[candidates.indexOf(f)]++;
       player.lastFighter = f;
     }
     if (counts.filter((c) => c >= 5).length >= 2) events++;

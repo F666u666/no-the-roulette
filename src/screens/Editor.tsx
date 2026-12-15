@@ -7,7 +7,8 @@ import {
   SquaresFour,
   XCircle,
 } from '@phosphor-icons/react';
-import { fighters, fighterById } from '../data/fighters';
+import { sceneStyle, stageFor } from '../services/backdrop';
+import { fighters, fighterById } from '../data/lineup';
 import { fighterSearch } from '../services/fighterSearch';
 import type { Player } from '../models/types';
 import { FighterArt } from '../components/Art';
@@ -123,7 +124,12 @@ export function Editor({
         </button>
       </header>
       <aside className="editor-spotlight" aria-label="ファイタープレビュー">
-        <div className="spot-art" key={'hero' + focused}>
+        <div
+          className="spot-art"
+          data-scene={stageFor(featured.id)}
+          style={sceneStyle(featured.id)}
+          key={'hero' + focused}
+        >
           <StageArt fighter={featured} mode="preview" />
         </div>
         <div className="spotlight-caption" key={focused}>

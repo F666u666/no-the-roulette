@@ -1,6 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import ts from 'typescript';
+import {drawAll} from './load-logic.mjs';
 const base='reports/live-draw-audit/2026-11-02-session-';
 const sessions=await Promise.all(['01','02'].map(s=>readFile(base+s+'.json','utf8').then(JSON.parse)));
 const names=[...new Set(sessions.flatMap(s=>s.observations.map(o=>o.fighter)))];
@@ -34,8 +34,6 @@ for(let trial=0;trial<trials;trial++){
 }
 // Cross-check the equivalent Markov model with the actual unchanged production drawAll function.
 const source=await readFile('src/services/lottery.ts','utf8');
-const code=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
-const {drawAll}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const actualTrials=10000, actualHits={ratio:0,sumSquares:0};
 for(let trial=0;trial<actualTrials;trial++){
  const p={id:'audit',candidates:names,lastFighter:null};const counts=Array(10).fill(0);

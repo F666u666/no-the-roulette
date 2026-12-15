@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { defaultData } from '../src/data/defaults';
-import { fighters } from '../src/data/fighters';
+import { fighters } from '../src/data/lineup';
 import { drawAll } from '../src/services/lottery';
 import { speeds } from '../src/services/session';
 import {
   reelFor,
-  markerAt,
-  perfectAt,
+  sequence,
   frameAt,
   stopDelay,
   holdMs,
@@ -26,8 +25,8 @@ function sample(count: number, index: number): Entry {
 }
 
 describe('portrait scan and entrance', () => {
-  it('shows only candidates and locks the actual winner at every speed, tap and roster size', () => {
-    for (const n of [1, 2, 3, 4, 7, 9, 10, 11, 40, 89]) {
+  it('shows only candidates and locks the actual winner at every speed, offset and roster size', () => {
+    for (const n of [1, 2, 3, 4, 7, 9, 10, 11, 40, 84]) {
       for (let i = 0; i < n; i++)
         for (const duration of Object.values(speeds)) {
           const entry = sample(n, i);
@@ -35,68 +34,67 @@ describe('portrait scan and entrance', () => {
           expect(reel.slots).toHaveLength(Math.min(n, duration < 240 ? 5 : 7));
           expect(new Set(reel.slots).size).toBe(reel.slots.length);
           expect(reel.slots.every((id) => entry.candidates.includes(id))).toBe(true);
-          for (const tap of [undefined, 0, 15, 360, 450, 540, 820, 1623.8, 3814, 120000, 1800000]) {
-            const end = duration + (tap ?? 0);
-            const frame = frameAt(reel, end, duration, tap);
+          for (const offset of [
+            undefined,
+            0,
+            15,
+            360,
+            450,
+            540,
+            820,
+            1623.8,
+            3814,
+            120000,
+            1800000,
+          ]) {
+            const end = duration + (offset ?? 0);
+            const frame = frameAt(reel, end, duration, offset);
             if (
               !frame.locked ||
               reel.slots[frame.focus] !== entry.winner ||
               frame.focus !== reel.target
             )
-              throw Error('Wrong fighter ' + JSON.stringify({ n, i, duration, tap, frame }));
+              throw Error('Wrong fighter ' + JSON.stringify({ n, i, duration, offset, frame }));
           }
         }
     }
   });
   it('rotates focus without stopping early or making another draw during a replay', () => {
-    for (const n of [1, 2, 8, 10, 89]) {
+    for (const n of [1, 2, 8, 10, 84]) {
       const entry = sample(n, n - 1);
       const reel = reelFor(entry, 320);
       const replay = reelFor({ ...entry, reel }, 170, () => {
         throw Error('Regenerated the scan');
       });
       expect(replay).toBe(reel);
-      for (const tap of [0, 122, 283.3, 11009]) {
+      for (const offset of [0, 122, 283.3, 11009]) {
         const steps = new Set<number>();
         for (let i = 0; i < 320; i++) {
-          const frame = frameAt(reel, tap + i, 320, tap);
+          const frame = frameAt(reel, offset + i, 320, offset);
           if (frame.locked || frame.focus < 0 || frame.focus >= reel.slots.length)
             throw Error('Bad focus');
           steps.add(frame.focus);
         }
         if (n > 1) expect(steps.has(reel.target)).toBe(false);
-        expect(frameAt(reel, tap + 320, 320, tap).locked).toBe(true);
+        expect(frameAt(reel, offset + 320, 320, offset).locked).toBe(true);
       }
     }
   });
   it('keeps the reveal longer than the scan at every animated speed', () => {
-    expect(speeds.標準 + holdMs).toBe(400);
+    expect(sequence(speeds.標準).scan + holdMs).toBe(196);
     for (const ms of Object.values(speeds).filter(Boolean)) {
       expect(displayMs(ms)).toBeGreaterThan(ms);
       expect(stopDelay(9, 10, ms)).toBeLessThanOrEqual(80);
     }
   });
-  it('does not land early during a long handoff or grade the wrong side of the timing rail', () => {
-    const reel = reelFor(sample(10, 2), 320);
-    expect(frameAt(reel, 105000, 320, Infinity)).toMatchObject({
-      focus: -1,
-      locked: false,
-      waiting: true,
-    });
-    expect(markerAt(0)).toBe(0);
-    expect(markerAt(450)).toBe(0.5);
-    expect(markerAt(900)).toBe(1);
-    expect(markerAt(1350)).toBe(0.5);
-    expect([359, 360, 450, 540, 541, 1350, 1800, 2250].map(perfectAt)).toEqual([
-      false,
-      true,
-      true,
-      true,
-      false,
-      true,
-      false,
-      true,
-    ]);
+  it('the face glint is longer than the old 286 ms and the live cut has time to settle', () => {
+    expect(sequence(speeds.標準)).toMatchObject({ scan: 160, iris: 520, contact: 410 });
+    for (const speed of Object.values(speeds).filter(Boolean)) {
+      const s = sequence(speed);
+      expect(s.scan).toBeLessThan(s.iris);
+      expect(s.contact).toBeLessThan(s.iris);
+      expect(s.contact + 1180 / s.tempo).toBeLessThanOrEqual(s.display);
+    }
   });
   it('stops joined seats in order without changing assignments or the previous-character exclusion', () => {
     const { players } = defaultData();

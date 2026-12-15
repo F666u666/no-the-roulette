@@ -1,13 +1,16 @@
 import { useRef, useState, useEffect, useLayoutEffect } from 'react';
+import { sceneStyle, stageFor } from '../services/backdrop';
 import { DrawStage } from '../components/DrawStage';
 import type { Entry } from '../services/spin';
 import { FighterArt } from '../components/Art';
+import { IllustratedCut } from '../components/IllustratedCut';
+import { isPainted, cutCue } from '../services/cutIn';
 import { StageArt } from '../components/StageArt';
 import { AppealRoom } from './AppealRoom';
-import { canAppeal } from '../services/appeals';
-import { cast, entranceFor, eligibleIds } from '../services/casting';
+import { appealIds, canAppeal } from '../services/appeals';
+import { cast, soundFor, eligibleIds } from '../services/casting';
 import { assetUrl } from '../data/assetUrl';
-import { fighterById, fighters } from '../data/fighters';
+import { fighterById, fighters } from '../data/lineup';
 import {
   GearSix,
   PencilSimple,
@@ -128,7 +131,7 @@ function Gallery({
           <CardsThree size={24} /> ファイター図鑑
           {duration > 0 && (
             <button ref={roomKey} className="cabinet-key appeal-key" onClick={() => openRoom(true)}>
-              アピール 3体
+              アピール {appealIds.length}体
             </button>
           )}
           {duration > 0 && (
@@ -166,7 +169,12 @@ function Gallery({
           >
             <CaretLeft weight="bold" />
           </button>
-          <div className="guide-figure" key={index}>
+          <div
+            className="guide-figure"
+            key={index}
+            style={sceneStyle(selected.id)}
+            data-scene={stageFor(selected.id)}
+          >
             <FighterArt fighter={selected} />
             <div aria-live="polite">
               <b>No. {selected.number}</b>
@@ -200,7 +208,6 @@ function Gallery({
           entries={demo}
           mode="demo"
           soundOn={sound}
-          previous={[]}
           duration={duration}
           onDone={() => setDemo(null)}
         />
@@ -219,8 +226,8 @@ export function Members({
   start,
   busy,
   selectAll,
-  manual,
-  setManual,
+  sequential,
+  setSequential,
   canAnimate,
   duration,
   music,
@@ -240,8 +247,8 @@ export function Members({
   start: () => void;
   busy: boolean;
   selectAll: () => void;
-  manual: boolean;
-  setManual: (value: boolean) => void;
+  sequential: boolean;
+  setSequential: (value: boolean) => void;
   canAnimate: boolean;
   duration: number;
   edit: (id: string) => void;
@@ -273,7 +280,7 @@ export function Members({
     if (!canAnimate || performance.now() - lastCue.current < 560) return;
     lastCue.current = performance.now();
     setPose((old) => ({ id: who, fighter, serial: old.serial + 1 }));
-    playSound('reveal', data.sound, 1, entranceFor(fighter));
+    playSound('reveal', data.sound, 1, soundFor(fighter), isPainted(fighter) ? cutCue : 0);
   };
   function swipe(e: React.TouchEvent, side: number) {
     const start = swipeStart.current;
@@ -390,6 +397,9 @@ export function Members({
             <button
               key={side}
               className="stage-side"
+              data-scene={fighter ? stageFor(fighter.id) : undefined}
+              style={fighter ? sceneStyle(fighter.id) : undefined}
+              data-paint={fighter && isPainted(fighter.id) ? fighter.id : undefined}
               data-side={side}
               data-current={selected}
               onTouchStart={(e) => {
@@ -425,18 +435,31 @@ export function Members({
                     </strong>
                     <span>{fighter.name}</span>
                   </div>
-                  <StageArt
-                    key={'art' + fighter.id + ':' + (pose.id === views[side].id ? pose.serial : 0)}
-                    fighter={fighter}
-                    blue={side === 1}
-                    mode={
-                      !canAnimate
-                        ? 'still'
-                        : pose.id === views[side].id && pose.fighter === fighter.id
-                          ? 'arrival'
-                          : 'preview'
-                    }
-                  />
+                  {isPainted(fighter.id) ? (
+                    <IllustratedCut
+                      key={
+                        'print' + fighter.id + ':' + (pose.id === views[side].id ? pose.serial : 0)
+                      }
+                      id={fighter.id}
+                      format="portrait"
+                      mode={canAnimate ? 'play' : 'still'}
+                    />
+                  ) : (
+                    <StageArt
+                      key={
+                        'art' + fighter.id + ':' + (pose.id === views[side].id ? pose.serial : 0)
+                      }
+                      fighter={fighter}
+                      blue={side === 1}
+                      mode={
+                        !canAnimate
+                          ? 'still'
+                          : pose.id === views[side].id && pose.fighter === fighter.id
+                            ? 'arrival'
+                            : 'preview'
+                      }
+                    />
+                  )}
                 </>
               )}
               {player && (!solo || side === 0) && (
@@ -446,7 +469,11 @@ export function Members({
                   <span>{available}体</span>
                 </div>
               )}
-              {player && !available && <span className="no-pick">前回除外で候補なし</span>}
+              {player && !available && (
+                <span className="no-pick">
+                  {player.candidates.length ? '前回除外で候補なし' : '候補を選んでください'}
+                </span>
+              )}
             </button>
           ),
         )}
@@ -555,8 +582,12 @@ export function Members({
           </button>
           <div className="draw-options">
             <Switch label="前回除外" checked={data.excludePrevious} onChange={exclude} />
-            {canAnimate && (
-              <Switch label="タップで決定" checked={manual} onChange={() => setManual(!manual)} />
+            {canAnimate && ready.length > 1 && (
+              <Switch
+                label="1人ずつ発表"
+                checked={sequential}
+                onChange={() => setSequential(!sequential)}
+              />
             )}
           </div>
         </header>

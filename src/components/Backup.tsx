@@ -66,6 +66,11 @@ export function Backup({ data, restore }: { data: AppData; restore: (data: AppDa
               .join(' / ')}
             {pending.players.length > 5 ? ' ほか' : ''}
           </p>
+          {pending.players.some((p) => !p.candidates.length) && (
+            <p role="status">
+              候補が空のメンバーがいます。復元後に候補を選んでください。Miiは抽選対象外です。
+            </p>
+          )}
           <label>
             <input type="checkbox" checked={agree} onChange={(e) => confirm(e.target.checked)} />
             全員のデータを置き換える

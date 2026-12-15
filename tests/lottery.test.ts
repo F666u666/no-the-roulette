@@ -69,13 +69,13 @@ describe('complete unique matching', () => {
     expect(drawOne(p('a', ['01'], '01'), false)).toBe('01');
   });
   it('supports the whole roster without a player cap', () => {
-    const ps = Array.from({ length: 89 }, (_, i) =>
+    const ps = Array.from({ length: 84 }, (_, i) =>
       p(
         String(i),
         fighters.map((f) => f.id),
       ),
     );
-    expect(Object.keys(drawAll(ps, false)!)).toHaveLength(89);
+    expect(Object.keys(drawAll(ps, false)!)).toHaveLength(84);
     expect(
       drawAll(
         [
@@ -91,7 +91,7 @@ describe('complete unique matching', () => {
   });
 });
 describe('initial data and deterministic identity', () => {
-  it('includes DLC, echoes, all 3 Mii types and all 89 numbered fighters', () => {
+  it('keeps all 89 original ID references valid in the legacy archive', () => {
     expect(fighters).toHaveLength(89);
     expect(new Set(fighters.map((f) => f.id)).size).toBe(89);
     expect(fighters.at(-1)?.name).toBe('ソラ');
@@ -110,7 +110,7 @@ describe('initial data and deterministic identity', () => {
       'ハリソン',
       'はかせ',
     ]);
-    expect(defaultData().players.every((p) => p.candidates.length === 89)).toBe(true);
+    expect(defaultData().players.every((p) => p.candidates.length === 84)).toBe(true);
   });
   it('retains identity on rename and repeats identity from the same name', () => {
     const player = createPlayer('名前');
@@ -150,20 +150,24 @@ describe('fair sampling', () => {
     expect(weights).toEqual({ ab: 2, ac: 2, bc: 2 });
   });
   it('keeps 40 fighters uniform for both a single player and four overlapping identical pools', () => {
-    const candidates = Array.from({ length: 40 }, (_, i) => String(i));
+    const candidates = defaultData().players[0].candidates.slice(0, 40);
+    expect(candidates).toContain('33');
+    expect(candidates).toHaveLength(40);
     const ps = Array.from({ length: 4 }, (_, i) => p(String(i), candidates));
     const source = rng();
     const counts = ps.map(() => Array<number>(40).fill(0));
     for (let i = 0; i < 20000; i++) {
       const result = drawAll(ps, false, source)!;
-      for (let j = 0; j < 4; j++) counts[j][Number(result[String(j)])]++;
+      for (let j = 0; j < 4; j++) counts[j][candidates.indexOf(result[String(j)])]++;
     }
     for (const row of counts) {
+      expect(row.reduce((a, b) => a + b, 0)).toBe(20000);
       const chi2 = row.reduce((sum, n) => sum + (n - 500) ** 2 / 500, 0);
       expect(chi2).toBeLessThan(100);
     }
     const solo = Array<number>(40).fill(0);
-    for (let i = 0; i < 20000; i++) solo[Number(drawOne(ps[0], false, source))]++;
+    for (let i = 0; i < 20000; i++) solo[candidates.indexOf(drawOne(ps[0], false, source)!)]++;
+    expect(solo.reduce((a, b) => a + b, 0)).toBe(20000);
     expect(solo.reduce((sum, n) => sum + (n - 500) ** 2 / 500, 0)).toBeLessThan(100);
   });
   it('does not bias the common assignment in the old augmenting-path counterexample', () => {

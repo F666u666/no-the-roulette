@@ -1,0 +1,377 @@
+/* The same hand-posed shots are composed for a face, a shared screen or a full reveal.
+   Keep the decoded poster visible until the first moving frame has been painted. */
+.illustrated-cut,
+.illustrated-cut > img,
+.illustrated-cut canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.illustrated-cut {
+  isolation: isolate;
+  background: #09080b;
+}
+.illustrated-cut > .cut-still {
+  object-fit: cover;
+  object-position: 72% 32%;
+}
+.illustrated-cut[data-actor='60'] > .cut-still {
+  object-position: 66% 31%;
+}
+.illustrated-cut[data-format='portrait'] > .cut-still {
+  object-position: 78% 35%;
+}
+.illustrated-cut[data-actor='60'][data-format='portrait'] > .cut-still {
+  object-position: 68% 35%;
+}
+.illustrated-cut > .fighter-art {
+  object-fit: contain;
+}
+.illustrated-cut:not([data-ready]) > canvas,
+.illustrated-cut[data-ready] > img {
+  visibility: hidden;
+}
+.illustrated-cut[data-ready] > canvas {
+  display: block;
+}
+[data-paint='63'] {
+  --mark: url('/assets/arena/appeals/bayonetta-lettering.webp');
+  --art-tone: #87d5ff;
+}
+[data-paint='60'] {
+  --mark: url('/assets/arena/appeals/ryu-lettering.webp');
+  --art-tone: #ff7855;
+}
+
+/* Full-width vignette. Top controls stay interactive and inside the safe area. */
+.showcase[data-paint] {
+  --hero-blue: var(--art-tone);
+  background: #08080a;
+}
+.showcase[data-paint] header,
+.showcase[data-paint] footer {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 9px #000;
+}
+.showcase[data-paint] header {
+  border-color: transparent;
+}
+.showcase[data-paint] .showcase-stage {
+  isolation: isolate;
+}
+.showcase[data-paint] .animated-art {
+  isolation: isolate;
+  position: relative;
+}
+.showcase[data-paint][data-pair='false']::before {
+  background: #09080b;
+}
+.showcase[data-paint][data-pair='false'] .animated-art > .illustrated-cut {
+  inset: auto;
+  left: calc(-1 * max(var(--edge), var(--safe-left)));
+  top: calc(-1 * (var(--safe-top) + var(--touch) + 6px));
+  width: var(--board-width);
+  height: calc(var(--board-height) - max(1.5dvmin, var(--safe-bottom)) - var(--touch) - 1.25dvmin);
+}
+.showcase[data-paint] .illustrated-cut:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#030408aa, transparent 21% 76%, #08080a 100%);
+}
+.showcase[data-paint][data-pair='true'] .animated-art .illustrated-cut {
+  mask-image: linear-gradient(180deg, transparent, black 8% 86%, transparent 100%);
+}
+.showcase[data-paint] .showcase-stage .animated-art > span {
+  color: white;
+  text-shadow: 0 2px 9px black;
+}
+.showcase input[type='range'] {
+  cursor: ew-resize;
+}
+.showcase[data-paint] footer .perform-key {
+  box-shadow: inset -4px 0 var(--art-tone);
+}
+.showcase[data-paint] header button:not(:first-child):not([aria-pressed='true']) {
+  background: #06070dbd;
+  border: 1px solid #ffffff30;
+}
+.showcase[data-paint] h1 {
+  color: var(--art-tone);
+}
+.showcase[data-paint] footer nav button:not([aria-pressed='true']) {
+  background: #16171c;
+}
+
+/* The first view is a pair of full-bleed portrait plates. Smaller rosters
+   still keep the centre interactive. Do not reverse labels or portraits in the grid. */
+.cabinet .screen-brand {
+  font-weight: 900;
+  letter-spacing: 0.085em;
+  text-shadow: 0 2px 10px #000;
+  transform: skew(-8deg);
+  color: #fff;
+}
+.cabinet .screen-brand em {
+  color: #bbbcc3;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 2px 10px #000;
+}
+.arcade:has(.stage-side[data-paint]) .cabinet {
+  text-shadow: 0 2px 8px #000;
+}
+.arcade:has(.stage-side[data-paint]) .garage-scene:after {
+  background: linear-gradient(90deg, #06060800 23%, #07080bf0 37% 63%, #06060800 77%);
+}
+.stage-side[data-paint] > .illustrated-cut {
+  inset: -24% -21% 0 calc(-1 * max(var(--gutter), var(--safe-left)));
+  width: auto;
+  height: auto;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, black 0 69%, #000c 78%, transparent 97%);
+}
+.stage-side[data-paint][data-side='1'] > .illustrated-cut {
+  inset: -24% calc(-1 * max(var(--gutter), var(--safe-right))) 0 -21%;
+  mask-image: linear-gradient(270deg, black 0 69%, #000c 78%, transparent 97%);
+}
+.stage-side[data-paint] .illustrated-cut:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    #030307db 0%,
+    #06050985 15%,
+    transparent 35% 54%,
+    #03030780 76%,
+    #06070af5 100%
+  );
+}
+.stage-side[data-paint][data-side='0'] .illustrated-cut canvas,
+.stage-side[data-paint][data-side='0'] .illustrated-cut img {
+  transform: scaleX(-1);
+}
+.stage-side[data-paint] .fighter-call {
+  top: auto;
+  bottom: 6%;
+  left: 1%;
+  right: 6%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.stage-side[data-paint][data-side='1'] .fighter-call {
+  left: 4%;
+  right: 1%;
+  text-align: right;
+  align-items: end;
+}
+.stage-side[data-paint]:has(.spot-user) .fighter-call {
+  bottom: calc(7% + clamp(29px, 9cqw, 53px));
+}
+.stage-side[data-paint] .fighter-call:after {
+  content: none;
+}
+.stage-side[data-paint] .fighter-call strong {
+  width: 100%;
+  height: clamp(31px, 13cqh, 125px);
+  font-size: 0;
+  transform: none;
+  color: transparent;
+  background: var(--mark) 0 50% / contain no-repeat;
+  filter: drop-shadow(0 3px 5px #000b);
+}
+.stage-side[data-side='1'][data-paint] .fighter-call strong {
+  background-position: 100% 50%;
+}
+.stage-side[data-paint='60'] .fighter-call strong {
+  height: clamp(42px, 20cqh, 172px);
+}
+.stage-side[data-paint] .fighter-call span {
+  margin-top: 3px;
+  letter-spacing: 0.21em;
+  font-weight: 700;
+  line-height: 1.35;
+  font-size: clamp(11px, 5cqw, 25px);
+  color: #fffffc;
+}
+.stage-side[data-paint] .spot-user {
+  z-index: 2;
+}
+.arcade:has(.stage-side[data-paint]) .lineup::before {
+  content: '';
+  position: absolute;
+  inset: 0 -12vw;
+  z-index: -1;
+  background: #090a0eeb;
+}
+.arcade:has(.stage-side[data-paint]) .lineup {
+  isolation: isolate;
+}
+.arcade:has(.stage-side[data-paint]) .member-card:not([aria-pressed='true']) {
+  background: #1b1c22;
+}
+.arcade:has(.stage-side[data-paint]) .cast-palette {
+  background: transparent;
+}
+.arcade:has(.stage-side[data-paint]) .cast-portrait:not([data-side]) img {
+  filter: saturate(0.86) brightness(0.94);
+}
+.arcade:has(.stage-side[data-paint]) .cast-heading {
+  text-shadow: 0 2px 7px black;
+}
+.match-art .illustrated-cut {
+  mask-image: linear-gradient(90deg, black 80%, transparent);
+}
+.match-grid[data-count='2'] .result-card:nth-child(2) .match-art .illustrated-cut {
+  mask-image: linear-gradient(270deg, black 80%, transparent);
+}
+.match-grid .match-art .illustrated-cut:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #06070b61, transparent 21%);
+}
+
+/* The wide reveal has a painted English name and a textual, accessible Japanese caption.
+   When space is divided among several people the captions stack along the floor. */
+.paint-shot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.billboard[data-paint] .paint-shot:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #05060a1f, transparent 30% 46%, #040405dc 97%);
+}
+.billboard[data-paint] .splash-caption {
+  animation: title-strike calc(340ms / var(--cue-speed)) var(--interaction-ease)
+    calc(var(--contact) + 300ms / var(--cue-speed)) both;
+}
+.draw-stage[data-players='1']:has(.billboard[data-paint]) > header {
+  border-color: transparent;
+  text-shadow: 0 1px 8px #000;
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .paint-shot {
+  inset: auto;
+  top: calc(-1 * (var(--safe-top) + clamp(42px, 10dvmin, 86px)));
+  left: calc(-1 * max(var(--edge), var(--safe-left)));
+  width: var(--board-width);
+  height: var(--board-height);
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .paint-shot:after {
+  background: linear-gradient(#040508a1, transparent 20% 77%, #0304079e);
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .splash-caption {
+  inset: 12% auto auto 0;
+  width: 45%;
+  height: 72%;
+  justify-items: center;
+  align-content: space-between;
+  grid-template-rows: auto auto;
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .splash-caption:before {
+  content: none;
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .splash-caption strong {
+  font-size: clamp(19px, min(3.3cqw, 8cqh), 64px);
+  letter-spacing: 0.18em;
+  transform: none;
+  padding-left: 0.18em;
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .splash-english {
+  display: none;
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .splash-seat {
+  font-size: clamp(14px, min(2.55cqw, 6.2cqh), 45px);
+  max-width: 89%;
+}
+.draw-stage[data-players='1'] .billboard[data-paint] .splash-seat b {
+  color: var(--art-tone);
+}
+.draw-stage:not([data-players='1']) .billboard[data-paint] .paint-shot {
+  mask-image: linear-gradient(180deg, transparent, black 7% 78%, #0009 92%, transparent);
+}
+.draw-stage:not([data-players='1']) .billboard[data-paint] .splash-english {
+  color: var(--art-tone);
+}
+@container game (max-width:680px) {
+  .stage-side[data-paint] .fighter-call strong {
+    height: clamp(24px, 12cqh, 61px);
+  }
+  .stage-side[data-paint='60'] .fighter-call strong {
+    height: clamp(31px, 20cqh, 104px);
+  }
+  .stage-side[data-paint] .fighter-call span {
+    font-size: 10px;
+  }
+  .draw-stage[data-players='1'] .billboard[data-paint] .paint-shot {
+    top: calc(-1 * (var(--safe-top) + 36px));
+  }
+}
+@container game (max-aspect-ratio:31/20) {
+  .draw-stage[data-players='1'] .billboard[data-paint] .splash-caption {
+    inset: auto auto 7% 3%;
+    align-content: end;
+    height: auto;
+    width: 85%;
+    justify-items: start;
+  }
+  .draw-stage[data-players='1'] .billboard[data-paint] .paint-shot:after {
+    background: linear-gradient(#0304079d, transparent 20% 52%, #08090cdf);
+  }
+  .draw-stage[data-players='1'] .billboard[data-paint] .splash-caption strong {
+    font-size: 8cqw;
+    letter-spacing: 0;
+    padding: 0;
+  }
+  .draw-stage[data-players='1'] .billboard[data-paint] .splash-english {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .billboard[data-paint] .splash-caption {
+    animation: none;
+  }
+}
+[data-paint='61'] {
+  --mark: url('/assets/arena/appeals/cloud-lettering.webp');
+  --art-tone: #60f1e5;
+}
+.stage-side[data-paint='61'] .fighter-call strong {
+  height: clamp(31px, 16cqh, 135px);
+}
+.showcase nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.showcase nav button {
+  white-space: nowrap;
+}
+.showcase nav button img {
+  flex: 0 0 var(--touch);
+}
+.showcase nav button span {
+  white-space: normal;
+}
+@media (max-width: 954px), (max-height: 440px) {
+  .showcase nav button,
+  .showcase nav button:last-child {
+    min-width: var(--touch);
+    padding: 0;
+    flex: 0 0 var(--touch);
+  }
+  .showcase nav button span {
+    display: none;
+  }
+}

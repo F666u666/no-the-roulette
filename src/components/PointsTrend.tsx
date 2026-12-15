@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatPoints } from '../services/drawHistory';
 import type { Stats } from '../services/stats';
-import { fighterById } from '../data/fighters';
+import { fighterById } from '../data/lineup';
 export function PointsTrend({ stats }: { stats: Stats }) {
   const { progression: points, matches, peak } = stats;
   const [cursor, seek] = useState<number | null>(null);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fighters } from '../src/data/fighters';
+import { fighters } from '../src/data/lineup';
 import { defaultData } from '../src/data/defaults';
 import { migrate } from '../src/services/storage';
 import {
@@ -14,7 +14,7 @@ const shared = { name: 'うろたんげだまや', candidates: fighters.slice(0,
 const pack = (payload: unknown) =>
   '#player=' + Buffer.from(JSON.stringify(payload)).toString('base64url');
 describe('one-player sharing', () => {
-  it('shares existing saved settings, including Japanese names and all 89 fighters', () => {
+  it('shares existing saved settings, including Japanese names and all 84 slots', () => {
     const player = migrate(defaultData()).players[5];
     const link = createPlayerLink(player, 'https://noujiru3.vercel.app/?old=1#main-content');
     const url = new URL(link);

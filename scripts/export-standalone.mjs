@@ -7,6 +7,7 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
 };
@@ -39,13 +40,24 @@ if (!modulePath || !stylePath) throw new Error('Build the app before exporting s
 const js = await readFile('dist' + modulePath, 'utf8');
 const css = (await readFile('dist' + stylePath, 'utf8')).replace(
   /url\((['"]?)(\/[^)'"]+)\1\)/g,
-  (match, _quote, path) => (files[path] ? `url("${files[path]}")` : match),
+  (_match, _quote, path) => {
+    if (!files[path]) throw new Error('Missing offline style asset ' + path);
+    return `url("${files[path]}")`;
+  },
 );
 // CSS already carries its font faces. Don't duplicate those base64 strings in the JS map.
 const browserFiles = Object.fromEntries(
   Object.entries(files).filter(([url]) => !url.startsWith('/fonts/')),
 );
+// The single-file edition has no network dependencies, even when served from a
+// web origin. Image/audio fallbacks must also resolve to an embedded asset.
 const html = index
+  .replace(
+    '<meta charset="UTF-8" />',
+    (tag) =>
+      tag +
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src data: blob:; base-uri 'none'">`,
+  )
   .replace(/\s*<link rel="manifest"[^>]*>/, '')
   .replace(/href="(\/assets\/icons\/[^"]+)"/g, (match, path) =>
     files[path] ? `href="${files[path]}"` : match,
@@ -60,6 +72,13 @@ const html = index
     () =>
       `<script>window.__rouletteFiles=${JSON.stringify(browserFiles)};</script><script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script>`,
   );
+if (
+  /<(?:link|img|script)\b[^>]*(?:href|src)=["'](?:https?:|\/)/i.test(
+    html.replace(/<script(?: [^>]*)?>[\s\S]*?<\/script>/g, '<script>'),
+  )
+) {
+  throw new Error('Standalone markup still has a network asset.');
+}
 const output = process.argv[2] ?? 'work/standalone/脳THEルーレット.html';
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, html);

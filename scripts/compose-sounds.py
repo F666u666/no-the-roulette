@@ -140,12 +140,15 @@ for nm, duration, begin in [("start", 0.30, 0.26), ("reroll", 0.206, 0.35)]:
         put(y, note(D * n, 0.132, 0.185 - i * 0.03, -0.28 + i * 0.57), 0.045 * i)
     print_file(nm, y, 0.79)
 
-# A quiet intake over the cut-in. Keep the central impact very short and mono-safe
-# (the rest of the texture moves in stereo).
-y = zero(0.17)
-put(y, stem("rush", 0.28, 0.165, 0.61, 800, 11700))
-put(y, noise(0.035, 680, 8800, 0.18))
-print_file("cut", y, 0.54)
+# A sharp leading edge with a pitched metallic tail across the 520 ms iris.
+y = zero(0.532)
+put(y, stem("rush", 0.27, 0.45, 0.83, 770, 13300))
+put(y, noise(0.046, 680, 8800, 0.18))
+put(y, stem("slam", 0.081, 0.244, 0.52, 2950, 14600), 0.041)
+for i, (ratio, amp) in enumerate([(4, 0.074), (6.018, 0.057), (8.03, 0.043)]):
+    put(y, note(D * ratio, 0.40 - 0.052 * i, amp, 0.28 * (i-1)), 0.063 + i * 0.009)
+echoes(y)
+print_file("cut", y, 0.59)
 
 # Differential foley on a shared beat. The recording's metal impact at 105 ms
 # coincides with ground contact in the 580 ms shot.
@@ -183,13 +186,6 @@ for path in ["reveal", "rush", "drop", "rise"]:
     y[-at(0.53) :] *= np.linspace(1, 0, at(0.53))[:, None]
     print_file(path, y, 0.88)
 
-y = zero(1.49)
-put(y, stem("crowd", 0.32, 1.39, 0.76, 360, 11600))
-for i, h in enumerate([2, 3, 4, 5.04]):
-    put(y, note(h * D, 0.51, 0.166 * (-0.09 * i + 1), (-1) ** i * 0.55), 0.16 + 0.069 * i)
-echoes(y)
-y[-at(0.56) :] *= np.linspace(1, 0, at(0.56))[:, None]
-print_file("perfect", y, 0.77)
 for win in (True, False):
     y = zero(0.61 if win else 0.48)
     put(y, body(0.23, 340, 95, 0.16))
@@ -201,3 +197,36 @@ for win in (True, False):
         )
     echoes(y)
     print_file("win" if win else "loss", y, 0.62)
+
+# The illustrated sequences are cued 240 ms into the cut. At 360 ms the
+# final pose appears, so the drum and the high glass partial land 120 ms in.
+y = zero(1.14)
+put(y, stem("rush", 0.29, 0.204, 0.82, 330, 6500))
+put(y, stem("slam", 0.008, 0.87, 0.97, 80, 6300), 0.012)
+put(y, noise(0.094, 720, 5100, 0.5), 0.117)
+put(y, body(0.57, 233, 73.42, 0.45), 0.119)
+put(y, note(D * 0.5, 0.78, 0.28, -0.1, 1), 0.12)
+put(y, note(D * 0.75, 0.49, 0.155, 0.21, 1), 0.178)
+put(y, body(0.39, 136, 61, 0.18), 0.296)
+put(y, stem("crowd", 0.39, 0.95, 0.21, 490, 7600), 0.14)
+echoes(y)
+y[-at(0.43):] *= np.linspace(1, 0, at(0.43))[:, None] ** 1.2
+print_file("focus", y, 0.86)
+
+y = zero(1.32)
+ribbon = stem("rush", 0.28, 0.69, 0.73, 1250, 13750)
+pan = np.linspace(0.04, 0.93, len(ribbon))
+put(y, ribbon * np.column_stack((pan, 1 - pan)))
+put(y, stem("slam", 0.012, 0.89, 0.58, 160, 9800), 0.01)
+put(y, body(0.47, 260, 91, 0.31), 0.104)
+put(y, note(D, 0.65, 0.235, -0.08, 1), 0.109)
+for i, (t, h, amp, p) in enumerate([
+    (0.114, 2, 0.17, -0.39), (0.122, 4, 0.14, 0.37),
+    (0.229, 3, 0.12, -0.28), (0.312, 4.012, 0.099, 0.55),
+    (0.423, 6, 0.066, -0.22),
+]):
+    put(y, note(h * D, 0.62 + i * 0.047, amp, p, 1), t)
+put(y, stem("crowd", 0.36, 1.05, 0.18, 500, 10900), 0.146)
+echoes(y)
+y[-at(0.52):] *= np.linspace(1, 0, at(0.52))[:, None]
+print_file("prism", y, 0.85)

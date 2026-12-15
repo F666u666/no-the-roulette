@@ -109,6 +109,15 @@ for (const path of [
   sound,
   '/assets/arena/orbit.mp3',
   '/assets/arena/garage.webp',
+  '/assets/arena/tunnel.webp',
+  ...['ink', 'wave', 'grove', 'storm', 'eclipse', 'bloom', 'neon'].map(
+    (scene) => '/assets/arena/' + scene + '.webp',
+  ),
+  ...['cloud', 'ryu', 'bayonetta'].flatMap((id) =>
+    ['', '-action', '-lettering'].map((part) => '/assets/arena/appeals/' + id + part + '.webp'),
+  ),
+  ...['cut', 'focus', 'prism', 'rush'].map((sound) => '/assets/sounds/' + sound + '.wav'),
+  '/fonts/RoadRage-Regular.ttf',
   '/assets/icons/icon-192.png',
   '/fighters/sora.webp',
   '/fonts/font-4.woff2',

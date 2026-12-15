@@ -2,14 +2,16 @@ import { isStandalone } from '../data/assetUrl';
 import { useState } from 'react';
 import { Copy, ShareNetwork } from '@phosphor-icons/react';
 import type { Player } from '../models/types';
-import { fighters, fighterById } from '../data/fighters';
+import { fighters, fighterById } from '../data/lineup';
 import { createPlayerLink, readPlayerLink, suggestedTarget } from '../services/playerShare';
 import type { SharedPlayer } from '../services/playerShare';
 import { Dialog } from './Primitives';
 import { FighterArt } from './Art';
 
 export function SharePlayerDialog({ player, close }: { player: Player; close: () => void }) {
-  const [link] = useState(() => createPlayerLink(player, isStandalone() ? 'https://noujiru3.vercel.app/' : location.href));
+  const [link] = useState(() =>
+    createPlayerLink(player, isStandalone() ? 'https://noujiru3.vercel.app/' : location.href),
+  );
   const [message, setMessage] = useState('');
   const share = async () => {
     try {

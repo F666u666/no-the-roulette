@@ -1,14 +1,14 @@
-import { fighterById, fighters } from '../data/fighters';
+import { fighterById, fighters } from '../data/lineup';
+import { tickets } from '../data/slots';
 import type { Player } from '../models/types';
 
 export function eligibleIds(player: Player, exclude: boolean) {
-  const ids = new Set(player.candidates);
-  if (exclude && player.lastFighter) ids.delete(player.lastFighter);
+  const ids = new Set(tickets(player.candidates, exclude ? player.lastFighter : null));
   return fighters.filter((f) => ids.has(f.id)).map((f) => f.id);
 }
 
 const everyId = fighters.map((f) => f.id);
-const headliners = ['81', '60'] as const;
+const headliners = ['60', '63'] as const;
 type Choices = Readonly<Record<string, string>>;
 
 // The two stage positions show previews only. They never supply a value to drawAll.
@@ -69,6 +69,10 @@ const rush = new Set(
 const rise = new Set(
   '04e 05 06 10 12 13 13e 15 17 24 26 28 28e 37 40 48 54 55 56 62 72 78 82'.split(' '),
 );
+export function soundFor(id: string): Entrance | 'focus' | 'prism' {
+  return id === '60' ? 'focus' : id === '63' ? 'prism' : id === '61' ? 'rush' : entranceFor(id);
+}
+
 export function entranceFor(id: string): Entrance {
   return drop.has(id) ? 'drop' : rush.has(id) ? 'rush' : rise.has(id) ? 'rise' : 'drive';
 }
