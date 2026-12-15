@@ -20,7 +20,7 @@ export function Switch({
   return (
     <button className="switch-row" role="switch" aria-checked={checked} onClick={onChange}>
       <span>{label}</span>
-      <span className={`switch ${checked ? 'on' : ''}`}>
+      <span aria-hidden="true" className={`switch ${checked ? 'on' : ''}`}>
         <span />
       </span>
     </button>
@@ -41,8 +41,10 @@ export function Dialog({
   title,
   children,
   onClose,
+  className = '',
 }: {
   title: string;
+  className?: string;
   children: ReactNode;
   onClose: () => void;
 }) {
@@ -55,7 +57,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={('dialog ' + className).trim()}
       aria-labelledby="dialog-title"
       onCancel={(e) => {
         e.preventDefault();

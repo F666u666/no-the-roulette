@@ -1,10 +1,11 @@
-import { DrawStage, type DrawStageEntry } from './components/DrawStage';
-import { primeCeremony } from './services/ceremonySound';
+import { assetUrl } from './data/assetUrl';
+import { DrawStage } from './components/DrawStage';
+import { eligibleIds } from './services/casting';
+import { reelFor, type Entry } from './services/spin';
 import { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from './hooks/useReducedMotion';
 import { appendRound, getSpeed, speeds, preference, remember } from './services/session';
-import { DrawSequence } from './components/DrawSequence';
 import type {
   AppData,
   Results as ResultMap,
@@ -16,12 +17,21 @@ import { useStore } from './hooks/useStore';
 import { createPlayer } from './data/defaults';
 import { fighters } from './data/fighters';
 import { drawAll, drawOne, LotteryCapacityError } from './services/lottery';
-import { playSound } from './services/audio';
+import {
+  playSound,
+  hush,
+  musicOn,
+  musicOff,
+  duckMusic,
+  handleAudioVisibility,
+} from './services/audio';
 import { registerPwa, activateUpdate } from './services/pwa';
 import type { PwaStatus } from './services/pwa';
 import { Dialog, DoneFlash } from './components/Primitives';
 import { NameDialog } from './components/NameDialog';
 import { Members } from './screens/Members';
+import { AppealRoom } from './screens/AppealRoom';
+import { canAppeal } from './services/appeals';
 import { Results } from './screens/Results';
 import { Settings } from './screens/Settings';
 import { Detail } from './screens/Detail';
@@ -53,6 +63,24 @@ function clearShareHash() {
     history.replaceState(null, '', location.pathname + location.search);
 }
 export default function App() {
+  const [demo, setDemo] = useState(() => new URLSearchParams(location.search).get('appeal') ?? '');
+  if (canAppeal(demo) && !location.hash.startsWith('#player='))
+    return (
+      <AppealRoom
+        initial={demo}
+        compare
+        sound
+        back={() => {
+          const url = new URL(location.href);
+          url.searchParams.delete('appeal');
+          history.replaceState(null, '', url.toString());
+          setDemo('');
+        }}
+      />
+    );
+  return <SavedApp />;
+}
+function SavedApp() {
   const store = useStore();
   if (store.loadError)
     return (
@@ -67,8 +95,9 @@ export default function App() {
     );
   if (!store.data)
     return (
-      <div className="boot" role="status">
-        <span className="boot-mark">脳THEルーレット</span>
+      <div className="boot arcade-boot" role="status">
+        <img width="76" src={assetUrl('/assets/icons/icon-192.png')} alt="" />
+        <b>脳THEルーレット</b>
         <p>読み込み中…</p>
       </div>
     );
@@ -98,16 +127,30 @@ function Game({
       data.players.find((p) => !p.candidates.length);
     return draft ? { kind: 'editor', id: draft.id } : { kind: 'members' };
   });
-  const [dark, setDark] = useState(() => preference('theme') === 'dark');
+  const [dark, setDark] = useState(() => preference('theme') !== 'light');
   const [speed, setSpeed] = useState(getSpeed);
+  const [music, setMusic] = useState(false);
+  const [manual, setManual] = useState(() => preference('tap') === 'on');
   const [fixed, setFixed] = useState<string[]>([]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', dark ? '#0d151f' : '#e5eef8');
+      ?.setAttribute(
+        'content',
+        screen.kind === 'members' ||
+          screen.kind === 'results' ||
+          screen.kind === 'editor' ||
+          screen.kind === 'settings' ||
+          screen.kind === 'detail'
+          ? '#09090d'
+          : dark
+            ? '#101015'
+            : '#e5eef8',
+      );
     remember('theme', dark ? 'dark' : 'light');
-  }, [dark]);
+  }, [dark, screen.kind]);
+  const [resultView, setResultView] = useState<{ board: boolean; id?: string }>({ board: false });
   const [results, setResults] = useState<ResultMap>({});
   const [resultRecordIds, setResultRecordIds] = useState<Record<string, string>>({});
   const [recordingId, setRecordingId] = useState<string | null>(null);
@@ -118,27 +161,53 @@ function Game({
   };
   const day = useGameDay();
   const recording = data.drawHistory.find((r) => r.id === recordingId);
-  const changeOutcome = (id: string, outcome: MatchOutcome) =>
+  const changeOutcome = (id: string, outcome: MatchOutcome) => {
+    const was = data.drawHistory.find((r) => r.id === id)?.outcome;
+    playSound(!outcome || was === outcome ? 'select' : outcome, data.sound);
     update((d) => ({ ...d, drawHistory: setRecordOutcome(d.drawHistory, id, outcome) }));
+  };
   const changeBonus = (id: string, bonus: MatchBonus) =>
     update((d) => ({ ...d, drawHistory: setRecordBonus(d.drawHistory, id, bonus) }));
   const [round, setRound] = useState(0);
   const [busy, setBusy] = useState(false);
   const reducedMotion = useReducedMotion();
-  const [stage, setStage] = useState<DrawStageEntry[] | null>(null);
-  const finishStage = () => {
+  const [lastScene, setLastScene] = useState<Entry[]>([]);
+  const [stage, setStage] = useState<'auto' | 'tap' | 'replay' | null>(null);
+  const [perfects, setPerfects] = useState<string[]>([]);
+  const locked = useRef(false);
+  const canAnimate = Boolean(!reducedMotion && speeds[speed]);
+  const finishStage = (stars: string[]) => {
+    if (stage === 'tap') setPerfects((prev) => [...prev, ...stars]);
     setStage(null);
     locked.current = false;
     setBusy(false);
   };
-  const [sequence, setSequence] = useState<{
-    candidates: string[];
-    winner: string;
-    duration: number;
-    playerName: string;
-  } | null>(null);
-  const locked = useRef(false);
-  const [rerolling, setRerolling] = useState<string | null>(null);
+  useEffect(() => {
+    if (reducedMotion && stage) {
+      hush();
+      setStage(null);
+      locked.current = false;
+      setBusy(false);
+    }
+  }, [reducedMotion, stage]);
+  useEffect(() => {
+    document.addEventListener('visibilitychange', handleAudioVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', handleAudioVisibility);
+      musicOff();
+    };
+  }, []);
+  useEffect(() => {
+    duckMusic(!!stage);
+  }, [stage]);
+  const replay = () => {
+    if (!canAnimate || locked.current || !lastScene.length) return;
+    locked.current = true;
+    setBusy(true);
+    hush();
+    playSound('start', data.sound);
+    setStage('replay');
+  };
   const [done, setDone] = useState(false);
   const [modal, setModal] = useState<'add' | 'rename' | 'delete' | 'share' | 'read' | null>(null);
   const [error, setError] = useState('');
@@ -154,7 +223,8 @@ function Game({
   }, []);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    const shell = document.querySelector<HTMLElement>('#root>.app-shell');
+    if (shell) shell.scrollTop = 0;
   }, [screen]);
   useEffect(() => {
     if (!error) return;
@@ -170,14 +240,21 @@ function Game({
   };
   const selected = data.players.filter((p) => data.selected.includes(p.id));
   const player = 'id' in screen ? data.players.find((p) => p.id === screen.id) : undefined;
-  const sound = () => update((d) => ({ ...d, sound: !d.sound }));
-  const beginSequence = (candidates: string[], winner: string, playerName: string) => {
-    if (reducedMotion || !speeds[speed]) {
-      lock(0);
+  const toggleMusic = () => {
+    setMusic(!music);
+    if (music) {
+      musicOff();
       return;
     }
-    setSequence({ candidates, winner, playerName, duration: speeds[speed] });
-    lock(speeds[speed]);
+    void musicOn().catch(() => {
+      setMusic(false);
+      setError('BGMを再生できませんでした');
+    });
+  };
+  const sound = () => {
+    if (data.sound) hush();
+    else playSound('select', true);
+    update((d) => ({ ...d, sound: !d.sound }));
   };
   const lock = (ms: number) => {
     locked.current = true;
@@ -185,8 +262,6 @@ function Game({
     later(() => {
       locked.current = false;
       setBusy(false);
-      setRerolling(null);
-      setSequence(null);
     }, ms);
   };
   const start = (kind: 'draw' | 'reroll' = 'draw', only?: string) => {
@@ -218,35 +293,44 @@ function Game({
     }
     const fresh = kind === 'draw';
     const { next: updated, ids } = appendRound(data, active, next, kind, Date.now());
-    if (fresh) setFixed([]);
+    if (fresh) {
+      setFixed([]);
+      setResultView({ board: active.length >= 3 });
+    } else if (only) {
+      setResultView({ board: false, id: only });
+    }
     setResultRecordIds(fresh ? ids : { ...resultRecordIds, ...ids });
     setResults(fresh ? next : { ...results, ...next });
-    playSound(fresh ? 'start' : 'reroll', data.sound);
-    if (!only && !reducedMotion && speeds[speed]) {
-      primeCeremony(data.sound);
+    const winners = next;
+    const scene = active.map((p) => ({
+      playerId: p.id,
+      playerName: p.name,
+      seat: selected.findIndex((s) => s.id === p.id) + 1,
+      winner: winners[p.id],
+      candidates: eligibleIds(p, data.excludePrevious),
+    }));
+    setPerfects((prev) => (fresh ? [] : prev.filter((id) => !Object.hasOwn(winners, id))));
+    // Freeze the actual portrait order for a replay. Never persist presentation data.
+    setLastScene(scene.map((entry) => ({ ...entry, reel: reelFor(entry, speeds[speed]) })));
+    hush();
+    if (canAnimate) {
+      playSound(fresh ? 'start' : 'reroll', data.sound);
       locked.current = true;
       setBusy(true);
-      const winners = next;
-      setStage(
-        active.map((p) => ({
-          playerId: p.id,
-          playerName: p.name,
-          winner: winners[p.id],
-          candidates: p.candidates.filter((id) => !data.excludePrevious || id !== p.lastFighter),
-        })),
-      );
-    } else
-      beginSequence(
-        lead.candidates.filter((id) => !data.excludePrevious || id !== lead.lastFighter),
-        next[lead.id],
-        lead.name,
-      );
-    if (only) setRerolling(lead.id);
-    else setRound((r) => r + 1);
+      setStage(manual ? 'tap' : 'auto');
+    } else {
+      playSound('select', data.sound);
+      lock(0);
+    }
+    if (!only) setRound((r) => r + 1);
     update(() => updated);
     if (fresh) setScreen({ kind: 'results' });
   };
-  const edit = (id: string) => {
+  const [optionPlayer, setOptionPlayer] = useState('');
+  const [memberFocus, setMemberFocus] = useState('');
+  const quickEdit = useRef<'members' | 'detail' | 'settings'>('detail');
+  const edit = (id: string, quick: typeof quickEdit.current = 'detail') => {
+    quickEdit.current = quick;
     update((d) => ({ ...d, editingPlayer: id }));
     setScreen({ kind: 'editor', id });
   };
@@ -258,15 +342,31 @@ function Game({
     update((d) => ({ ...d, editingPlayer: null }));
     later(() => {
       setDone(false);
-      setScreen({ kind: 'detail', id: player.id });
+      setScreen(
+        quickEdit.current === 'detail'
+          ? { kind: 'detail', id: player.id }
+          : { kind: quickEdit.current },
+      );
+      quickEdit.current = 'detail';
     }, 180);
   };
   return (
-    <div className={`app-shell screen-${screen.kind} ${screen.kind === 'editor' ? 'wide' : ''}`}>
+    <div
+      className={`app-shell screen-${stage ? 'stage' : screen.kind} ${screen.kind === 'editor' ? 'wide' : ''}`}
+    >
       {screen.kind === 'members' && (
         <Members
-          dark={dark}
-          theme={() => setDark(!dark)}
+          initialFocus={memberFocus}
+          onFocusPlayer={setMemberFocus}
+          edit={(id) => edit(id, 'members')}
+          canAnimate={canAnimate}
+          duration={speeds[speed]}
+          manual={manual}
+          setManual={(on) => {
+            remember('tap', on ? 'on' : 'off');
+            playSound('select', data.sound);
+            setManual(on);
+          }}
           selectAll={() =>
             update((d) => ({
               ...d,
@@ -286,13 +386,20 @@ function Game({
           }}
           settings={() => setScreen({ kind: 'settings' })}
           history={() => setScreen({ kind: 'history-list' })}
-          exclude={() => update((d) => ({ ...d, excludePrevious: !d.excludePrevious }))}
+          exclude={() => {
+            playSound('select', data.sound);
+            update((d) => ({ ...d, excludePrevious: !d.excludePrevious }));
+          }}
           sound={sound}
+          music={music}
+          toggleMusic={toggleMusic}
           start={() => start()}
         />
       )}
-      {screen.kind === 'results' && (
+      {screen.kind === 'results' && !stage && (
         <Results
+          view={resultView}
+          changeView={setResultView}
           players={selected}
           results={results}
           round={round}
@@ -304,7 +411,9 @@ function Game({
           openHistory={(id) => openHistory(id, { kind: 'results' })}
           excludePrevious={data.excludePrevious}
           busy={busy}
-          rerolling={rerolling}
+          replay={canAnimate && lastScene.length ? replay : undefined}
+          perfects={perfects}
+          sound={data.sound}
           reroll={(id) => start('reroll', id)}
           fixed={fixed}
           pin={(id) =>
@@ -318,6 +427,9 @@ function Game({
       )}
       {screen.kind === 'settings' && (
         <Settings
+          edit={(id) => edit(id, 'settings')}
+          focusId={optionPlayer}
+          focusPlayer={setOptionPlayer}
           dark={dark}
           theme={() => setDark(!dark)}
           speed={speed}
@@ -331,6 +443,8 @@ function Game({
             setResultRecordIds({});
             setFixed([]);
             setRound(0);
+            setLastScene([]);
+            setPerfects([]);
             setScreen(
               value.editingPlayer
                 ? { kind: 'editor', id: value.editingPlayer }
@@ -344,6 +458,8 @@ function Game({
           add={() => setModal('add')}
           detail={(id) => setScreen({ kind: 'detail', id })}
           sound={sound}
+          music={music}
+          toggleMusic={toggleMusic}
           readLink={() => setModal('read')}
           pwa={pwa}
           update={() => {
@@ -353,6 +469,7 @@ function Game({
       )}
       {screen.kind === 'detail' && player && (
         <Detail
+          index={data.players.indexOf(player)}
           player={player}
           back={() => setScreen({ kind: 'settings' })}
           rename={() => setModal('rename')}
@@ -553,13 +670,14 @@ function Game({
       )}
       {stage && (
         <DrawStage
-          entries={stage}
+          entries={lastScene}
+          mode={stage}
+          previous={perfects}
           duration={speeds[speed]}
           soundOn={data.sound}
           onDone={finishStage}
         />
       )}
-      {sequence && <DrawSequence {...sequence} />}
       {done && <DoneFlash />}
       {notice && (
         <div className="share-success" role="status">

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f6f8" />
+    <meta name="theme-color" content="#09090d" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="脳THEルーレット" />
@@ -12,9 +12,45 @@
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="/assets/icons/icon-192.png" />
     <title>脳THEルーレット</title>
+    <style>
+      html {
+        background: #09090d;
+      }
+      @media (orientation: portrait) {
+        #root:has(> .first-paint) {
+          position: fixed;
+          inset: 0 auto auto 0;
+          width: 100dvh;
+          height: 100dvw;
+          transform-origin: 0 0;
+          transform: translateX(100dvw) rotate(90deg);
+        }
+      }
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin: 0">
+    <div id="root">
+      <div
+        class="first-paint"
+        role="status"
+        style="
+          position: fixed;
+          inset: 0;
+          display: grid;
+          place-content: center;
+          color: #e2f6ff;
+          background: #09090d;
+          text-align: center;
+          font: 700 14px sans-serif;
+          letter-spacing: 0.1em;
+        "
+      >
+        <img src="/assets/icons/icon-192.png" width="76" alt="" style="margin: 0 auto 8px" /><b
+          style="font-style: italic; margin-bottom: 14px"
+          >脳THEルーレット</b
+        >読み込み中…
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

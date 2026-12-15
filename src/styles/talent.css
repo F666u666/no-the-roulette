@@ -1,0 +1,283 @@
+/* Physical positions stay fixed to the floor. Four separately timed camera moves;
+   bespoke skinning, where available, stays inside the camera transform. */
+.talent {
+  --side: -1;
+  --tone: #ff4358;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+  perspective: 95vmin;
+  perspective-origin: 50% 61%;
+  transform-style: preserve-3d;
+}
+.talent[data-blue='true'] {
+  --side: 1;
+  --tone: #4fbcff;
+}
+.stage-aura {
+  position: absolute;
+  inset: 16% 2% 2%;
+  z-index: -2;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--tone) 34%, transparent),
+    transparent
+  );
+  mix-blend-mode: screen;
+}
+.floor-shadow {
+  position: absolute;
+  inset: 91% 7% -6%;
+  z-index: -1;
+  opacity: 0.94;
+  background: radial-gradient(ellipse closest-side, #000 12%, #040507be 46%, transparent 91%);
+}
+.camera-track,
+.pose-depth {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 95%;
+}
+.pose-depth img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  max-width: none;
+  filter: drop-shadow(0 7px 8px #0202079e)
+    drop-shadow(0 0 3px color-mix(in srgb, var(--tone) 50%, transparent));
+}
+.talent[data-pose='preview'] .camera-track {
+  animation: stage-visit 340ms var(--snap) both;
+}
+.talent:not([data-small='true']):not([data-pose='still']) .pose-depth {
+  animation: stage-drift 5.7s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.talent[data-blue='true'] .pose-depth {
+  animation-delay: -2.8s !important;
+}
+.talent[data-path='rise']:not([data-small='true']):not([data-pose='still']) .pose-depth {
+  animation: stage-suspension 2.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+.talent[data-pose='arrival'] .camera-track {
+  --entry-move: stage-drive;
+  animation: var(--entry-move) 580ms var(--snap) var(--entrance-delay) both;
+}
+.talent[data-path='drop'] .camera-track {
+  --entry-move: stage-heavy;
+}
+.talent[data-path='rise'] .camera-track {
+  --entry-move: stage-rise;
+}
+.talent[data-path='rush'] .camera-track {
+  --entry-move: stage-rush;
+}
+.talent[data-pose='arrival'] .floor-shadow {
+  animation: contact-shadow 440ms var(--snap) var(--entrance-delay) both;
+}
+.talent[data-pose='arrival'] .stage-aura {
+  animation: backlight 760ms var(--snap) var(--entrance-delay) both;
+}
+.talent[data-small='true'] .pose-depth img {
+  filter: drop-shadow(0 4px 5px #03040a88);
+}
+.floor-cut {
+  position: absolute;
+  inset: auto 0 1%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone), #fff, var(--tone), transparent);
+  box-shadow: 0 0 16px 1px var(--tone);
+  opacity: 0;
+  animation: floor-arc 500ms var(--snap) calc(var(--entrance-delay) + 90ms);
+}
+.ground-fx {
+  position: absolute;
+  bottom: -11%;
+  left: -28%;
+  width: 156%;
+  height: 48%;
+}
+@keyframes stage-visit {
+  from {
+    opacity: 0.1;
+    transform: translate3d(calc(var(--side) * 12%), 2%, -10vmin);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes stage-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--side) * -0.65%), 0.1%, 1.7vmin);
+  }
+}
+@keyframes stage-suspension {
+  from {
+    transform: translate3d(0, -0.5%, 0);
+  }
+  to {
+    transform: translate3d(calc(var(--side) * -1%), -3.6%, 1.4vmin);
+  }
+}
+@keyframes stage-drive {
+  from {
+    transform: translate3d(calc(var(--side) * 23%), 0, -95vmin);
+    opacity: 0;
+  }
+  42% {
+    transform: translate3d(0, 0, 5vmin);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes stage-rush {
+  from {
+    transform: translate3d(calc(var(--side) * 110%), -10%, 7vmin);
+    opacity: 0.15;
+  }
+  40% {
+    transform: translate3d(calc(var(--side) * -5%), 0, 1vmin);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes stage-heavy {
+  from {
+    transform: translate3d(0, -61%, 22vmin);
+    opacity: 0.06;
+  }
+  38% {
+    transform: translate3d(0, 2%, 0);
+    opacity: 1;
+  }
+  60% {
+    transform: translate3d(0, -1.2%, 0.5vmin);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes stage-rise {
+  from {
+    transform: translate3d(calc(var(--side) * 37%), 29%, -23vmin);
+    opacity: 0;
+  }
+  47% {
+    transform: translate3d(0, -6%, 2vmin);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes contact-shadow {
+  from {
+    opacity: 0;
+    scale: 0.25;
+  }
+  45% {
+    opacity: 1;
+    scale: 1.17;
+  }
+  to {
+    opacity: 0.95;
+    scale: 1;
+  }
+}
+@keyframes backlight {
+  from {
+    opacity: 0;
+    scale: 0.42;
+  }
+  32% {
+    opacity: 1;
+    scale: 1.5;
+  }
+  to {
+    opacity: 0.85;
+    scale: 1;
+  }
+}
+@keyframes floor-arc {
+  from {
+    scale: 0.12 1;
+    opacity: 0.9;
+  }
+  45% {
+    scale: 1.3 1;
+    opacity: 0.75;
+  }
+  to {
+    scale: 1.48 1;
+    opacity: 0;
+  }
+}
+
+.close-up {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.face-anchor {
+  position: absolute;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  max-height: none;
+}
+.face-anchor .fighter-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  object-fit: contain;
+}
+.pose-depth img {
+  scale: var(--body-zoom, 1);
+  translate: var(--balance, 0%) var(--ground, 0%);
+  transform-origin: 50% 100%;
+}
+
+.art-source {
+  position: absolute;
+  inset: 0;
+}
+.art-source > .fighter-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.art-source[data-playing='true'] > .fighter-art {
+  opacity: 0 !important;
+  filter: none !important;
+}
+.pose-depth .art-source {
+  scale: var(--body-zoom, 1);
+  translate: var(--balance, 0%) var(--ground, 0%);
+  transform-origin: 50% 100%;
+}
+.pose-depth .art-source .fighter-art {
+  scale: 1;
+  translate: none;
+}
+.skin-layer {
+  filter: drop-shadow(0 7px 8px #020207a6)
+    drop-shadow(0 0 3px color-mix(in srgb, var(--tone, #bcc5dc) 50%, transparent));
+}
+.talent[data-appeal='true'] .pose-depth {
+  animation: none !important;
+}

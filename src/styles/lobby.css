@@ -8,102 +8,6 @@
 .switch.on {
   background: var(--action);
 }
-.editor-done,
-.pool-edit-label {
-  background: var(--ink);
-  color: white;
-  border-radius: 14px;
-}
-.crew-hero h1 {
-  font-size: 32px;
-}
-.add-player {
-  border: 1px solid #fff;
-  border-radius: 16px;
-  background: #ffffffb0;
-}
-.settings-grid {
-  gap: 0 24px;
-}
-.settings-card {
-  gap: 14px;
-  border-bottom-color: #a9bbce3b;
-  padding: 14px 4px;
-}
-.settings-avatar {
-  width: 55px;
-  height: 55px;
-  background: #ffffff84;
-  border: 1px solid white;
-  border-radius: 16px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-.settings-avatar .fighter-art {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.preferences {
-  border: 1px solid #ffffff;
-  border-radius: 24px;
-  background: #ffffff70;
-}
-.profile-hero {
-  border: 1px solid #fff;
-  border-radius: 28px;
-  background: linear-gradient(135deg, #ffffff9e, #cddcec4d);
-}
-.profile-hero::before {
-  content: none;
-}
-.profile-hero::after {
-  background: linear-gradient(transparent, #eef3f8);
-}
-.profile-art {
-  inset: 20px 0 70px;
-}
-.preview-fighters > span {
-  border: 1px solid white;
-  border-radius: 13px;
-  background: #ffffff73;
-}
-.fighter-cell {
-  border-radius: 15px;
-  background: #ffffff78;
-  border: 1px solid #ffffff;
-}
-.fighter-cell:not(.selected) {
-  border-color: #ffffff;
-}
-.fighter-cell:not(.selected) .fighter-art {
-  opacity: 0.78;
-}
-.fighter-cell.selected {
-  background: #cddfee;
-  border: 2px solid #58758e;
-}
-.fighter-name {
-  background: #ffffffce;
-  color: var(--ink);
-}
-.editor-spotlight {
-  background: linear-gradient(160deg, #e0eaf4, #f7f9fc);
-}
-.editor-spotlight > .display {
-  display: none;
-}
-.editor-top,
-.editor-filterbar {
-  background: #f5f9fcd9;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-.fighter-search {
-  border: 1px solid #ffffff;
-  border-radius: 13px;
-  background: #ffffff9e;
-}
 .dialog {
   border-radius: 24px;
   background: #f7fafe;
@@ -116,42 +20,14 @@
 .secondary {
   border-radius: 13px;
 }
-@media (max-width: 800px) {
-  .crew-hero h1 {
-    font-size: 27px;
-  }
-  .settings-main {
-    padding-top: 14px;
-  }
-  .settings-avatar {
-    width: 43px;
-    height: 43px;
-    border-radius: 13px;
-  }
-  .settings-card {
-    gap: 9px;
-  }
-  .settings-grid {
-    column-gap: 16px;
-  }
-  .fighter-cell {
-    border-radius: 12px;
-  }
+@container game (max-width: 800px) {
   .result-card {
     border-radius: 20px;
   }
 }
 /* One-person data handoff uses the existing glass dialogs and real portraits. */
-.share-player-button {
-  width: 100%;
-  align-self: start;
-}
-.read-player-button {
-  width: 100%;
-  margin-bottom: 14px;
-}
 .dialog {
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvmin - 32px);
   overflow-y: auto;
 }
 .share-summary {
@@ -262,15 +138,10 @@
 .share-error-close {
   margin-top: 20px;
 }
-@media (min-width: 801px) {
-  .share-player-button {
-    grid-column: 2;
-  }
-}
 .share-success {
   position: fixed;
   left: 50%;
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  bottom: calc(20px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 25;
   padding: 13px 18px;

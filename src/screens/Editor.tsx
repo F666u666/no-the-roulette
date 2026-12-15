@@ -1,9 +1,19 @@
-import { useState } from 'react';
-import { accent } from '../utils/style';
-import { Check, DeviceRotate, MagnifyingGlass } from '@phosphor-icons/react';
-import { fighters } from '../data/fighters';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { rosterLayout } from '../services/rosterLayout';
+import {
+  Check,
+  MagnifyingGlass,
+  MagnifyingGlassPlus,
+  SquaresFour,
+  XCircle,
+} from '@phosphor-icons/react';
+import { fighters, fighterById } from '../data/fighters';
+import { fighterSearch } from '../services/fighterSearch';
 import type { Player } from '../models/types';
 import { FighterArt } from '../components/Art';
+import { StageArt } from '../components/StageArt';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+
 export function Editor({
   player,
   toggle,
@@ -19,108 +29,233 @@ export function Editor({
 }) {
   const [query, setQuery] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
-  const visible = fighters.filter(
-    (f) =>
-      (!selectedOnly || player.candidates.includes(f.id)) &&
-      `${f.name} ${f.english}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
-  const [focusedId, setFocusedId] = useState(player.candidates[0] || '03');
-  const featured = fighters.find((fighter) => fighter.id === focusedId) || fighters[0];
+  const visible = fighterSearch(query, selectedOnly ? player.candidates : undefined);
+  const [focused, setFocused] = useState(player.candidates[0] || fighters[0].id);
+  const featured = fighterById[focused];
+  const has = player.candidates.includes(focused);
+  const search = useRef<HTMLInputElement>(null);
+  const grid = useRef<HTMLElement>(null);
+  const [layout, setLayout] = useState(() => rosterLayout(0, 0, fighters.length));
+  const [full, setFull] = useState<boolean | null>(null);
+  const fit = full ?? layout.fit;
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const update = () => setLayout(rosterLayout(el.clientWidth, el.clientHeight, fighters.length));
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    const cursor = el?.querySelector<HTMLElement>('[data-cursor=true]');
+    if (!el || !cursor) return;
+    if (fit) el.scrollTop = 0;
+    else if (
+      cursor.offsetTop < el.scrollTop ||
+      cursor.offsetTop + cursor.clientHeight > el.scrollTop + el.clientHeight
+    ) {
+      el.scrollTop = cursor.offsetTop - (el.clientHeight - cursor.offsetHeight) / 2;
+    }
+  }, [fit, layout.cols]);
+  const moveCursor = (event: KeyboardEvent<HTMLElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key) || !grid.current)
+      return;
+    const buttons = Array.from(grid.current.querySelectorAll<HTMLButtonElement>('.fighter-cell'));
+    const from = buttons.indexOf(event.target as HTMLButtonElement);
+    if (from === -1) return;
+    const cols = fit
+      ? layout.cols
+      : getComputedStyle(grid.current).gridTemplateColumns.split(' ').length;
+    const by =
+      event.key === 'ArrowRight'
+        ? 1
+        : event.key === 'ArrowLeft'
+          ? -1
+          : event.key === 'ArrowUp'
+            ? -cols
+            : cols;
+    event.preventDefault();
+    buttons[from + by]?.focus();
+  };
+  const resetScroll = () => {
+    if (grid.current) grid.current.scrollTop = 0;
+  };
+  const filter = (value: string) => {
+    resetScroll();
+    setQuery(value);
+    const match = fighterSearch(value, selectedOnly ? player.candidates : undefined)[0];
+    if (match) setFocused(match.id);
+  };
   return (
-    <div className="editor" style={accent(player.color)}>
-      <aside className="editor-spotlight" aria-label="ファイタープレビュー">
-        <div className="display" aria-hidden="true">
-          PICK
-          <br />
-          YOURS.
-        </div>
-        <FighterArt fighter={featured} />
-        <div className="spotlight-caption">
-          <strong>{featured.name}</strong>
-          <span>{player.name}の候補</span>
-          <small>{featured.english}</small>
-        </div>
-      </aside>
+    <div className="editor">
       <header className="editor-top">
         <div className="editor-player">
           <span>候補キャラを選ぶ</span>
           <strong>{player.name}</strong>
         </div>
-        <div className="editor-count">
-          選択中 <b>{player.candidates.length}</b> 体
+        <div className="editor-count" aria-live="polite">
+          選択中{' '}
+          <b>
+            <AnimatedNumber value={player.candidates.length} />
+          </b>{' '}
+          体
         </div>
+        <button
+          className="view-toggle"
+          aria-label={fit ? '拡大表示' : '全体表示'}
+          onClick={() => setFull(!fit)}
+        >
+          {fit ? (
+            <MagnifyingGlassPlus size={19} weight="bold" />
+          ) : (
+            <SquaresFour size={19} weight="fill" />
+          )}
+          <span>{fit ? '拡大' : '全体'}</span>
+        </button>
         <button className="editor-done" disabled={!player.candidates.length || busy} onClick={done}>
-          完了
-          <Check size={18} weight="bold" />
+          完了 <Check size={18} weight="bold" />
         </button>
       </header>
+      <aside className="editor-spotlight" aria-label="ファイタープレビュー">
+        <div className="spot-art" key={'hero' + focused}>
+          <StageArt fighter={featured} mode="preview" />
+        </div>
+        <div className="spotlight-caption" key={focused}>
+          <small>{featured.english}</small>
+          <strong>{featured.name}</strong>
+          <span data-selected={has}>
+            {has ? (
+              <>
+                <Check weight="bold" /> 選択中
+              </>
+            ) : (
+              '候補外'
+            )}
+          </span>
+        </div>
+      </aside>
       <div className="editor-bulk" role="group" aria-label="候補の一括選択">
         <button
           disabled={busy || player.candidates.length === fighters.length}
-          onClick={() => selectAll(true)}
+          onClick={() => {
+            selectAll(true);
+            resetScroll();
+          }}
         >
           全選択
         </button>
-        <button disabled={busy || !player.candidates.length} onClick={() => selectAll(false)}>
+        <button
+          disabled={busy || !player.candidates.length}
+          onClick={() => {
+            selectAll(false);
+            setSelectedOnly(false);
+            resetScroll();
+          }}
+        >
           全解除
         </button>
       </div>
       <div className="editor-filterbar">
-        <label className="fighter-search">
+        <div className="fighter-search">
           <MagnifyingGlass size={18} />
           <input
+            ref={search}
             aria-label="ファイターを検索"
             placeholder="名前で検索"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => filter(e.target.value)}
+            enterKeyHint="search"
+            autoCorrect="off"
+            autoComplete="off"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+            }}
           />
-        </label>
+          {query && (
+            <button
+              type="button"
+              aria-label="検索を消す"
+              onClick={() => {
+                filter('');
+                search.current?.focus();
+              }}
+            >
+              <XCircle size={18} weight="fill" />
+            </button>
+          )}
+        </div>
         <div className="roster-tabs" role="group" aria-label="表示するファイター">
-          <button aria-pressed={!selectedOnly} onClick={() => setSelectedOnly(false)}>
+          <button
+            aria-pressed={!selectedOnly}
+            onClick={() => {
+              setSelectedOnly(false);
+              resetScroll();
+            }}
+          >
             すべて
           </button>
-          <button aria-pressed={selectedOnly} onClick={() => setSelectedOnly(true)}>
+          <button
+            aria-pressed={selectedOnly}
+            onClick={() => {
+              setSelectedOnly(true);
+              resetScroll();
+            }}
+          >
             選択中
           </button>
         </div>
-      </div>
-      <div className="rotate-hint">
-        <DeviceRotate size={23} />
-        <span>横持ちでも選べます</span>
       </div>
       {!player.candidates.length && (
         <p className="editor-min" role="status">
           1体以上選んでください
         </p>
       )}
-      {visible.length === 0 && (
-        <p className="editor-min" role="status">
-          一致するファイターがいません
-        </p>
-      )}
-      <main className="fighter-grid">
+      <main
+        className="fighter-grid"
+        ref={grid}
+        aria-label="候補ファイター"
+        data-fit={fit}
+        onKeyDown={moveCursor}
+        style={{ '--cols': layout.cols, '--rows': layout.rows } as CSSProperties}
+      >
+        {!visible.length && (
+          <p className="editor-empty" role="status">
+            一致するファイターがいません
+          </p>
+        )}
         {visible.map((f) => {
           const selected = player.candidates.includes(f.id);
           return (
             <button
               key={f.id}
-              className={`fighter-cell ${selected ? 'selected' : ''}`}
+              className={'fighter-cell' + (selected ? ' selected' : '')}
               aria-label={f.name}
+              data-cursor={f.id === focused}
               aria-pressed={selected}
-              onFocus={() => setFocusedId(f.id)}
+              disabled={busy}
+              onFocus={() => setFocused(f.id)}
               onClick={() => {
-                setFocusedId(f.id);
+                setFocused(f.id);
                 toggle(f.id);
               }}
-              disabled={busy}
             >
               <FighterArt fighter={f} portrait />
               {selected && (
                 <span className="fighter-check">
-                  <Check size={12} weight="bold" />
+                  <Check size={13} weight="bold" />
                 </span>
               )}
-              <span className="fighter-name">{f.name}</span>
+              {!fit && (
+                <span className="fighter-name" data-long={f.name.length > 8}>
+                  {f.name}
+                </span>
+              )}
             </button>
           );
         })}

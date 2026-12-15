@@ -43,8 +43,27 @@ async function safeResponse(responsePromise){
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   try{
-    const entries=await Promise.all(PRECACHE.map(fetchForCache));
-    await Promise.all(entries.map(([request,response])=>cache.put(request,response)));
+    // Write each item as it arrives instead of holding the entire roster and fonts
+    // in memory at once. A short-lived connection loss can retry only the failed file.
+    let cursor=0;
+    let failure;
+    async function worker(){
+      while(cursor<PRECACHE.length&&!failure){
+        const url=PRECACHE[cursor++];
+        for(let attempt=0;attempt<3;attempt++){
+          try{
+            const [request,response]=await fetchForCache(url);
+            await cache.put(request,response);
+            break;
+          }catch(error){
+            if(attempt===2||error?.name==='QuotaExceededError'){failure=error;return;}
+            await new Promise(done=>setTimeout(done,180*(attempt+1)));
+          }
+        }
+      }
+    }
+    await Promise.all(Array.from({length:6},worker));
+    if(failure)throw failure;
     await self.skipWaiting();
   }catch(error){
     await caches.delete(CACHE);
@@ -97,4 +116,11 @@ self.addEventListener('fetch',event=>{
 });
 `,
 );
-console.log('Offline cache:', coreUrls.length, 'files;', effectUrls.length, 'optional; version', version);
+console.log(
+  'Offline cache:',
+  coreUrls.length,
+  'files;',
+  effectUrls.length,
+  'optional; version',
+  version,
+);

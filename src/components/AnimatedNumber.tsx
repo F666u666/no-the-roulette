@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 const integer = (value: number) => String(Math.round(value));
 
@@ -40,7 +40,9 @@ export function AnimatedNumber({
   return (
     <span className="count-up">
       <span className="sr-only">{format(value)}</span>
-      <span aria-hidden="true">{format(reducedMotion ? value : visual)}</span>
+      <span aria-hidden="true">
+        {format(reducedMotion ? value : Number.isInteger(value) ? Math.round(visual) : visual)}
+      </span>
     </span>
   );
 }

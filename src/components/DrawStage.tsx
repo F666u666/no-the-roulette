@@ -1,211 +1,419 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
+import { FastForward, Lightning, CaretDoubleRight, Star } from '@phosphor-icons/react';
 import { FighterArt } from './Art';
+import { StageArt } from './StageArt';
+import { entranceFor } from '../services/casting';
+import { canAppeal, appealCue } from '../services/appeals';
+import { CloseUp } from './CloseUp';
+import { assetUrl } from '../data/assetUrl';
 import { fighterById } from '../data/fighters';
+import { playSound, hush } from '../services/audio';
 import {
-  ceremonyFanfare,
-  ceremonyLock,
-  ceremonyTick,
-  primeCeremony,
-} from '../services/ceremonySound';
-import { RouletteWheel } from './RouletteWheel';
+  displayMs,
+  frameAt,
+  holdMs,
+  markerAt,
+  perfectAt,
+  reelFor,
+  stopDelay,
+  targetWidth,
+  type Entry,
+  type Reel,
+} from '../services/spin';
 
-export interface DrawStageEntry {
-  playerId: string;
-  playerName: string;
-  candidates: string[];
-  winner: string;
+type Scene = {
+  entries: Entry[];
+  duration: number;
+  soundOn: boolean;
+  mode: 'auto' | 'tap' | 'replay' | 'demo';
+  onDone: (perfects: string[]) => void;
+  previous: string[];
+};
+
+const cutDelay = 150;
+const label = (entry: Entry) => (entry.seat ? entry.seat + 'P' : 'DEMO');
+const blueSide = (entry: Entry) => entry.seat > 0 && entry.seat % 2 === 0;
+
+function Scan({ reel, entry }: { reel: Reel; entry: Entry }) {
+  return (
+    <div className="scan" data-blue={blueSide(entry)}>
+      <div className="roll-name">
+        <b>{label(entry)}</b>
+        <span>{entry.playerName}</span>
+      </div>
+      <div className="scan-track" aria-hidden="true">
+        {reel.slots.map((id) => (
+          <div key={id} className="scan-cell">
+            <FighterArt portrait fighter={fighterById[id]} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-/** Visual-only shuffle for the cycling portraits. The draw result is
- *  already decided by the fair lottery; this never touches it. */
-function shuffled(ids: string[]): string[] {
-  const copy = [...ids];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+// Class updates only at a portrait crossing. All players share one clock.
+function mountScan(el: HTMLElement) {
+  const cells = el.querySelectorAll<HTMLElement>('.scan-cell');
+  let last = -1,
+    locked = false;
+  return (frame: ReturnType<typeof frameAt>) => {
+    if (locked || frame.waiting) return;
+    const moved = last !== frame.focus;
+    if (moved) {
+      cells[last]?.classList.remove('focused');
+      cells[frame.focus].classList.add('focused');
+      last = frame.focus;
+    }
+    if (frame.locked) {
+      locked = true;
+      el.dataset.locked = 'true';
+      return 'lock';
+    }
+    if (moved) return 'tick';
+  };
 }
 
-const CONFETTI_COLORS = ['#f5b942', '#ff7847', '#7bd88f', '#ffffff', '#6fc3ff', '#ff6b81'];
+function Billboard({
+  entry,
+  perfect,
+  small,
+  solo,
+  tempo,
+}: {
+  entry: Entry;
+  perfect: boolean;
+  small: boolean;
+  solo: boolean;
+  tempo: number;
+}) {
+  const fighter = fighterById[entry.winner];
+  const blue = blueSide(entry);
+  return (
+    <article
+      className="billboard"
+      data-blue={blue}
+      data-perfect={perfect}
+      data-fighter={entry.winner}
+    >
+      {!small && (
+        <div className="intro-cut" aria-hidden="true">
+          <div className="intro-streaks" />
+          <CloseUp fighter={fighter} tight />
+        </div>
+      )}
+      <div className="key-light" aria-hidden="true" />
+      <div className="impact-art">
+        <StageArt
+          fighter={fighter}
+          blue={blue}
+          mode="arrival"
+          perfect={perfect}
+          small={small}
+          delay={cutDelay}
+          tempo={tempo}
+        />
+      </div>
+      <div className="splash-caption">
+        <div className="splash-seat">
+          <b>{label(entry)}</b>
+          <span>{entry.playerName}</span>
+        </div>
+        <strong data-long={fighter.name.length > 8}>{fighter.name}</strong>
+        <span lang="en" className="splash-english" data-long={fighter.english.length > 13}>
+          {fighter.english}
+        </span>
+        {perfect && (
+          <b className="perfect-sign">
+            <Star weight="fill" /> PERFECT
+          </b>
+        )}
+      </div>
+      {solo && (
+        <div className="stage-number" aria-hidden="true">
+          {fighter.number}
+        </div>
+      )}
+    </article>
+  );
+}
 
-export function DrawStage({
+function Act({
   entries,
-  soundOn,
+  mode,
   onDone,
   duration,
-}: {
-  entries: DrawStageEntry[];
-  soundOn: boolean;
-  onDone: () => void;
-  duration: number;
+  soundOn,
+  previous,
+  index,
+  count,
+  skip,
+}: Scene & {
+  index: number;
+  count: number;
+  skip: () => void;
 }) {
-  const count = entries.length;
-  const finishAt = duration * 0.78;
-  const shuffleMs = duration * (count === 1 ? 0.73 : 0.53);
-  const stagger = (duration * 0.73 - shuffleMs) / Math.max(1, count - 1);
-  const burstFrame = useRef(0);
-
-  const [lockedCount, setLockedCount] = useState(0);
-  const [finished, setFinished] = useState(false);
-  const [tick, setTick] = useState(0);
-  const timers = useRef<number[]>([]);
-  const doneRef = useRef(false);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  const decks = useMemo(() => entries.map((e) => shuffled(e.candidates)), [entries]);
-
-  const burstRef = useRef<() => void>(() => {});
-  burstRef.current = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-    const g = canvas.getContext('2d');
-    if (!g) return;
-    const parts = Array.from({ length: 130 }, (_, i) => ({
-      x: width / 2 + (Math.random() - 0.5) * width * 0.55,
-      y: -30 - Math.random() * height * 0.3,
-      w: 6 + Math.random() * 6,
-      h: 8 + Math.random() * 9,
-      vx: (Math.random() - 0.5) * 1.7,
-      vy: 2.4 + Math.random() * 2.8,
-      rot: Math.random() * Math.PI,
-      vr: (Math.random() - 0.5) * 0.28,
-      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-    }));
-    const t0 = performance.now();
-    const frame = (now: number) => {
-      const elapsed = now - t0;
-      g.clearRect(0, 0, width, height);
-      for (const p of parts) {
-        p.x += p.vx + Math.sin(elapsed / 280 + p.rot) * 0.7;
-        p.y += p.vy;
-        p.rot += p.vr;
-        g.save();
-        g.translate(p.x, p.y);
-        g.rotate(p.rot);
-        g.globalAlpha = elapsed < 1250 ? 1 : Math.max(0, 1 - (elapsed - 1250) / 500);
-        g.fillStyle = p.color;
-        g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-        g.restore();
+  const tempo = duration < 240 ? 2.1 : duration > 500 ? 0.75 : 1;
+  const tap = mode === 'tap';
+  const reels = useMemo(() => entries.map((e) => reelFor(e, duration)), [entries, duration]);
+  const surface = useRef<HTMLDivElement>(null);
+  const marker = useRef<HTMLDivElement>(null);
+  const stop = useRef<HTMLButtonElement>(null);
+  const skipButton = useRef<HTMLButtonElement>(null);
+  const lastTime = useRef(0);
+  const input = useRef<number | null>(null);
+  const [pressed, setPressed] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const hit = input.current !== null && perfectAt(input.current);
+  const hasPerfectReplay = mode === 'replay' && entries.some((e) => previous.includes(e.playerId));
+  const end = useRef(onDone);
+  useLayoutEffect(() => {
+    end.current = onDone;
+  });
+  const waiting = tap && !pressed;
+  const land = () => {
+    if (!waiting || input.current !== null) return;
+    // Judge exactly the rail the player saw, even if the last frame was late.
+    input.current = lastTime.current;
+    setPressed(true);
+    playSound('reroll', soundOn, 1.04);
+    skipButton.current?.focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    (stop.current ?? skipButton.current)?.focus({ preventScroll: true });
+    const scans = Array.from(surface.current!.querySelectorAll<HTMLElement>('.scan'), mountScan);
+    let animation = 0,
+      elapsed = 0,
+      last = performance.now(),
+      lastTick = -Infinity;
+    let lockedAt: number | undefined, revealedAt: number | undefined;
+    function loop(now: number) {
+      if (document.hidden) return;
+      elapsed += Math.min(90, Math.max(0, now - last));
+      last = now;
+      lastTime.current = elapsed;
+      if (tap && input.current === null && marker.current) {
+        marker.current.style.transform = 'translate3d(' + markerAt(elapsed) * 100 + '%,0,0)';
+      } else if (lockedAt === undefined) {
+        let locked = true;
+        for (let i = 0; i < reels.length; i++) {
+          const t = duration + stopDelay(i, reels.length, duration);
+          const frame = frameAt(reels[i], elapsed, t, input.current ?? 0);
+          const event = scans[i](frame);
+          if (!frame.locked) locked = false;
+          if (event === 'tick' && i === 0 && elapsed - lastTick > 58 && frame.remaining > 49) {
+            lastTick = elapsed;
+            playSound('tick', soundOn, 1 + 0.25 * (1 - frame.remaining / t));
+          }
+        }
+        if (locked) {
+          lockedAt = elapsed;
+          playSound('lock', soundOn);
+        }
+      } else if (revealedAt === undefined && elapsed - lockedAt >= holdMs) {
+        revealedAt = elapsed;
+        setRevealed(true);
+        if (entries.length < 4) playSound('cut', soundOn);
+        playSound(
+          'reveal',
+          soundOn,
+          1,
+          entries.length === 1 ? entranceFor(entries[0].winner) : 'drive',
+          cutDelay,
+        );
+        if (entries.length <= 3 && entries.some((e) => canAppeal(e.winner))) {
+          playSound('select', soundOn, 0.8, 'drive', cutDelay + 135 + appealCue / tempo);
+        }
+        if ((input.current !== null && perfectAt(input.current)) || hasPerfectReplay)
+          playSound('perfect', soundOn, 1, 'drive', cutDelay);
+      } else if (revealedAt !== undefined && elapsed - revealedAt >= displayMs(duration)) {
+        end.current(
+          input.current !== null && perfectAt(input.current) ? [entries[0].playerId] : [],
+        );
+        return;
       }
-      if (elapsed < 1800) burstFrame.current = requestAnimationFrame(frame);
-      else g.clearRect(0, 0, width, height);
-    };
-    burstFrame.current = requestAnimationFrame(frame);
-  };
-
-  const finishRef = useRef<() => void>(() => {});
-  finishRef.current = () => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onDone();
-  };
-
-  useEffect(() => {
-    primeCeremony(soundOn);
-    entries.forEach((_, i) => {
-      timers.current.push(
-        window.setTimeout(
-          () => {
-            setLockedCount((c) => Math.max(c, i + 1));
-            ceremonyLock(soundOn, i);
-          },
-          shuffleMs + stagger * i,
-        ),
-      );
-    });
-    timers.current.push(
-      window.setTimeout(() => {
-        setFinished(true);
-        ceremonyFanfare(soundOn);
-        burstRef.current();
-      }, finishAt),
-    );
-    timers.current.push(window.setTimeout(() => finishRef.current(), duration));
-    const list = timers.current;
+      animation = requestAnimationFrame(loop);
+    }
+    function visibility() {
+      cancelAnimationFrame(animation);
+      if (document.hidden) {
+        hush();
+        return;
+      }
+      last = performance.now();
+      animation = requestAnimationFrame(loop);
+    }
+    document.addEventListener('visibilitychange', visibility);
+    animation = requestAnimationFrame(loop);
     return () => {
-      list.forEach((t) => window.clearTimeout(t));
-      cancelAnimationFrame(burstFrame.current);
+      cancelAnimationFrame(animation);
+      document.removeEventListener('visibilitychange', visibility);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    // Progressively longer intervals match the decelerating wheel.
-    if (finished) return;
-    const frames = duration < 800 ? 6 : 12;
-    const cues = Array.from({ length: frames }, (_, i) => {
-      const t = (i + 1) / (frames + 1);
-      return window.setTimeout(
-        () => {
-          setTick(i + 1);
-          ceremonyTick(soundOn);
-        },
-        finishAt * (0.49 * t + 0.51 * t * t * t),
-      );
-    });
-    return () => cues.forEach(window.clearTimeout);
-  }, [finished, soundOn, finishAt, duration]);
-
-  const skip = () => finishRef.current();
+  }, [entries, reels, duration, soundOn, tap, hasPerfectReplay, tempo]);
+  const active = entries[0];
+  const n = entries.length;
+  const rows = n > 3 ? Math.max(2, Math.ceil(n / 5)) : 1;
+  const cols = Math.ceil(n / rows);
+  const progress = tap && count > 1 ? index + 1 + ' / ' + count : '';
   return (
-    <div
+    <section
       className="draw-stage"
-      role="region"
-      aria-label={finished ? '抽選結果が決定しました' : 'ファイターを抽選中'}
-      onClick={skip}
+      data-mode={mode}
+      data-revealed={revealed}
+      data-waiting={waiting}
+      data-players={n}
+      data-blue={blueSide(active)}
+      aria-label={
+        mode === 'demo' ? '登場プレビュー' : mode === 'replay' ? '演出リプレイ' : '抽選中'
+      }
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          skip();
+        }
+      }}
     >
-      <canvas ref={canvasRef} className="draw-stage-confetti" aria-hidden="true" />
-      <header className="draw-stage-head">
-        <span className="draw-stage-kicker">脳THEルーレット</span>
-        <strong className={finished ? 'draw-stage-title done' : 'draw-stage-title'}>
-          {finished ? '決定！' : '抽選中'}
-        </strong>
-        <button type="button" className="draw-stage-hint">
-          タップでスキップ
+      <div className="backstage" aria-hidden="true">
+        {revealed && (
+          <div className="door-plane">
+            <div className="loading-bay" />
+            <div className="spill-light" />
+            <div className="haze" />
+          </div>
+        )}
+      </div>
+      <header>
+        <span className="draw-stage-title">
+          {mode === 'demo'
+            ? 'EXHIBITION'
+            : mode === 'replay'
+              ? 'REPLAY'
+              : revealed
+                ? 'FIGHTER LOCKED'
+                : tap
+                  ? 'TAP SELECT'
+                  : 'FIGHTER SELECT'}
+        </span>
+        {progress && <b>{progress}</b>}
+        <button ref={skipButton} className="cabinet-key" onClick={skip} aria-label="演出をスキップ">
+          スキップ <FastForward weight="fill" />
         </button>
       </header>
       <div
-        className={finished ? 'draw-stage-wheel stopped' : 'draw-stage-wheel'}
-        data-count={count}
+        className="draw-field"
+        data-many={n >= 4}
+        style={
+          { '--rows': rows, '--cols': cols, '--span': cols * rows - n + 1 } as React.CSSProperties
+        }
       >
-        <RouletteWheel spinMs={finishAt} halted={finished} />
+        <div className="scans" ref={surface} aria-hidden={revealed}>
+          {entries.map((e, i) => (
+            <Scan key={e.playerId} entry={e} reel={reels[i]} />
+          ))}
+        </div>
+        {revealed && (
+          <div className="splash" aria-live="polite">
+            {entries.map((e) => (
+              <Billboard
+                key={e.playerId}
+                entry={e}
+                small={n > 3}
+                solo={n === 1}
+                tempo={tempo}
+                perfect={tap ? hit : mode === 'replay' && previous.includes(e.playerId)}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <div
-        className="draw-stage-grid"
-        data-count={count}
-        data-density={count > 4 ? 'compact' : 'regular'}
-      >
-        {entries.map((entry, i) => {
-          const locked = i < lockedCount;
-          const deck = decks[i];
-          const shownId = locked
-            ? entry.winner
-            : (deck[(tick + i * 3) % deck.length] ?? entry.winner);
-          const fighter = fighterById[shownId];
-          return (
-            <div key={entry.playerId} className={locked ? 'draw-slot locked' : 'draw-slot'}>
-              <div className="draw-slot-seat">
-                <span>{i + 1}P</span>
-                <strong>{entry.playerName}</strong>
-                {locked && <em>決定</em>}
+      {tap && !revealed && (
+        <div className="tap-deck">
+          <div className="tap-info">
+            <div
+              className="strike-meter"
+              style={{ '--target': targetWidth * 100 + '%' } as React.CSSProperties}
+              aria-hidden="true"
+            >
+              <span />
+              <div ref={marker}>
+                <i />
               </div>
-              <div className="draw-slot-view">
-                {fighter && (
-                  <div className={locked ? 'draw-slot-stop' : 'draw-slot-swap'} key={shownId}>
-                    <FighterArt fighter={fighter} portrait />
-                  </div>
-                )}
-              </div>
-              <div className="draw-slot-name">{fighter?.name ?? ''}</div>
             </div>
-          );
-        })}
-      </div>
-    </div>
+            <small>
+              {waiting ? '金色で止めると特別演出　確率は変わりません' : hit ? 'PERFECT' : '決定'}
+            </small>
+          </div>
+          <button
+            ref={stop}
+            className="strike-button"
+            disabled={!waiting}
+            onClick={land}
+            onPointerDown={(e) => {
+              if (e.button === 0 && e.isPrimary) land();
+            }}
+            onKeyDown={(e) => {
+              if (e.repeat) e.preventDefault();
+            }}
+            aria-label={active.playerName + 'のファイターを決定'}
+          >
+            <span className="strike-face">
+              <Lightning weight="fill" />
+              <b>タップで決定</b>
+            </span>
+          </button>
+        </div>
+      )}
+      {mode === 'demo' && <span className="pass-hint">プレビュー・記録なし</span>}
+      {revealed && progress && index + 1 < count && (
+        <span className="pass-hint">
+          次の人へ <CaretDoubleRight weight="bold" />
+        </span>
+      )}
+    </section>
+  );
+}
+
+export function DrawStage(props: Scene) {
+  const [index, setIndex] = useState(0);
+  const closed = useRef(false);
+  const hits = useRef<string[]>([]);
+  const { entries, mode, onDone } = props;
+  const group = useMemo(
+    () => (mode === 'tap' ? [entries[index]] : entries),
+    [mode, entries, index],
+  );
+  useEffect(() => {
+    // Decode the full-size art and the open bay while the faces are moving.
+    const bay = new Image();
+    bay.src = assetUrl('/assets/arena/tunnel.webp');
+    void bay.decode?.().catch(() => {});
+    for (const e of entries) {
+      const img = new Image();
+      img.src = assetUrl(fighterById[e.winner].imagePath);
+      void img.decode?.().catch(() => {});
+    }
+  }, [entries]);
+  function finish() {
+    if (closed.current) return;
+    closed.current = true;
+    onDone(hits.current);
+  }
+  return (
+    <Act
+      key={index}
+      {...props}
+      entries={group}
+      index={index}
+      count={entries.length}
+      skip={() => {
+        hush();
+        finish();
+      }}
+      onDone={(next) => {
+        hits.current.push(...next);
+        if (mode === 'tap' && index + 1 < entries.length) setIndex(index + 1);
+        else finish();
+      }}
+    />
   );
 }

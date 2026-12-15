@@ -1,7 +1,7 @@
 import type { AppData, Player, Results } from '../models/types';
 import { createDrawRecords } from './drawHistory';
 
-export const speeds = { なし: 0, 高速: 620, 標準: 1520, じっくり: 1950 };
+export const speeds = { なし: 0, 高速: 170, 標準: 320, じっくり: 620 };
 export type Speed = keyof typeof speeds;
 export function preference(key: string) {
   try {

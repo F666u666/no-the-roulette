@@ -1,4 +1,15 @@
-# 脳THEルーレット 3.0.0
+# 脳THEルーレット 4.0.0
+
+iPhoneの横画面を前提にしたファイター抽選用PWAです。下の席で参加者を選び、中央で自分の候補を確認し、短いシャッフルから結果の発表へ進みます。候補を見ているだけでは記録は変わりません。
+
+- 「図鑑」から「アピール 3体」を開くと、立ち絵と独自の2Dモーションを見比べられます。直接比較を開くURLは起動先に `?appeal=40` （ピクミン&オリマー）、`?appeal=60` （リュウ）、`?appeal=63` （ベヨネッタ）を付けます。ほかの86体は入場演出に対応します。
+- [画面構成・操作・演出の時間と検証範囲](ARCADE.md) と [背景・音源の制作記録](sources/arena-art.md) を参照してください。
+- `npm ci` の後に `npm run dev` で起動できます。`npm test` と `npm run lint` で検証し、`npm run build:standalone` でPWAと単体HTMLを両方生成します。PWAの確認は `npm run preview`、単体版は `work/standalone/脳THEルーレット.html` を開きます。
+- 登録と履歴は端末のブラウザに保存します。普段のURLと異なるプレビューや単体HTMLには自動で移りません。既存データを別の環境に移す場合は設定のバックアップをご利用ください。復元するとその環境のデータを全件置き換えます。
+
+---
+
+## 3.0.0 の記録
 
 iPhone向けのPWAです。App Store配布用のネイティブ版は含みません。
 
@@ -222,7 +233,7 @@ npm run build        # 画像検証とService Workerへの全画像登録も検�
 
 ### アイコン
 
-`public/assets/icons/` の `icon-192.png`、`icon-512.png`、`icon-maskable.png`、`apple-touch-icon.png`（180角）を差し替えてください。`source.svg` を変更し `node scripts/create-icons.mjs` でも再生成できます。maskableは中央の安全領域内に文字を配置してください。
+`public/assets/icons/` の `icon-192.png`、`icon-512.png`、`icon-maskable.png`、`apple-touch-icon.png`（180角）を差し替えてください。`sources/arena-icon.webp` を変更し `node scripts/create-icons.mjs` でも再生成できます。maskableは中央の安全領域内に文字を配置してください。
 
 ### SE
 

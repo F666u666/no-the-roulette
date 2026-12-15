@@ -1,17 +1,19 @@
-import { accent } from '../utils/style';
 import {
   PencilSimple,
-  CaretRight,
   Trash,
   ShareNetwork,
   ClockCounterClockwise,
+  CaretRight,
 } from '@phosphor-icons/react';
 import type { Player } from '../models/types';
-import { fighterById } from '../data/fighters';
-import { FighterArt } from '../components/Art';
+import { portraitFor } from '../data/portraits';
+import { PlayerStage } from '../components/PlayerStage';
 import { Back } from '../components/Primitives';
+import { accent } from '../utils/style';
+
 export function Detail({
   player,
+  index = 0,
   back,
   rename,
   edit,
@@ -20,6 +22,7 @@ export function Detail({
   history,
 }: {
   player: Player;
+  index?: number;
   back: () => void;
   rename: () => void;
   edit: () => void;
@@ -27,67 +30,45 @@ export function Detail({
   share: () => void;
   history: () => void;
 }) {
-  const featured = fighterById[player.lastFighter || player.candidates[0]];
+  const fighter = portraitFor(player, index);
   return (
-    <div style={accent(player.color)} className="detail-screen">
-      <header className="topbar">
+    <div className="options detail-screen" data-blue={index % 2 === 1} style={accent(player.color)}>
+      <header className="options-roof">
         <Back onClick={back} />
-        <span className="nav-title">プレイヤー設定</span>
-        <span className="header-spacer" />
+        <h1 lang="en">PLAYER</h1>
+        <span>プレイヤー設定</span>
       </header>
-      <main className="detail-main">
-        <div className="profile-hero">
-          <div className="profile-art">{featured && <FighterArt fighter={featured} />}</div>
-          <div className="profile-identity">
-            <p className="profile-fighter-label">
-              {player.lastFighter ? '前回のファイター' : '候補からピックアップ'}
-              {featured ? ` / ${featured.name}` : ''}
-            </p>
-            <button className="profile-name" onClick={rename} aria-label="名前を変更">
-              {player.name}
-              <PencilSimple size={21} />
+      <main className="options-body">
+        <div className="console-menu">
+          <div className="command-list">
+            <button onClick={rename}>
+              <PencilSimple />
+              名前を変更
+              <CaretRight />
+            </button>
+            <button onClick={history}>
+              <ClockCounterClockwise />
+              抽選履歴・勝敗を見る
+              <CaretRight />
+            </button>
+            <button onClick={share} disabled={!player.candidates.length}>
+              <ShareNetwork />
+              この人のデータを共有
+              <CaretRight />
+            </button>
+            <button onClick={remove} className="remove-entry">
+              <Trash />
+              プレイヤーを削除
+              <CaretRight />
             </button>
           </div>
         </div>
-        <p className="profile-caption">使いたいキャラを選んでおこう</p>
-        <button className="candidate-preview" onClick={edit}>
-          <span className="preview-title">
-            <span>候補キャラ</span>
-            <b>
-              {player.candidates.length}
-              <small>体</small>
-            </b>
-            <CaretRight size={20} />
-          </span>
-          <span className="preview-fighters">
-            {player.candidates.slice(0, 5).map((id) => (
-              <span key={id}>
-                <FighterArt fighter={fighterById[id]} portrait />
-              </span>
-            ))}
-          </span>
-          <span className="preview-bottom">
-            {player.candidates.length > 5 ? `他${player.candidates.length - 5}体` : 'キャラを選ぶ'}
-            <span>編集する</span>
-          </span>
-          <span className="pool-edit-label">候補キャラを編集</span>
-        </button>
-        <button
-          className="secondary share-player-button"
-          onClick={share}
-          disabled={!player.candidates.length}
-        >
-          <ShareNetwork size={19} />
-          この人のデータを共有
-        </button>
-        <button className="secondary player-history-button" onClick={history}>
-          <ClockCounterClockwise size={19} />
-          抽選履歴・勝敗を見る
-        </button>
-        <button className="delete-player" onClick={remove}>
-          <Trash size={18} />
-          プレイヤーを削除
-        </button>
+        <PlayerStage player={player} fighter={fighter}>
+          <button className="option-confirm" onClick={edit}>
+            <PencilSimple weight="bold" />
+            候補キャラを編集
+          </button>
+        </PlayerStage>
       </main>
     </div>
   );

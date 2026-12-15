@@ -1,0 +1,358 @@
+/* The scoreboard keeps registration order unless the group asks for standings. */
+#root > .app-shell:is(.screen-history-list, .screen-history) {
+  --gutter: max(18px, 3.6dvmax);
+  --head: clamp(48px, 13dvmin, 108px);
+  --pane-black: #101015eb;
+  padding: var(--safe-top) max(var(--safe-right), var(--gutter)) max(2.9dvmin, var(--safe-bottom))
+    max(var(--safe-left), var(--gutter));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--head) minmax(0, 1fr);
+  gap: 2.2dvmin;
+  max-width: none;
+  overflow: hidden;
+  isolation: isolate;
+}
+:root[data-theme='dark'] .app-shell:is(.screen-history-list, .screen-history) {
+  background:
+    linear-gradient(#07070aab, #0d0c11e6 62%, #0a090e),
+    var(--tunnel) center 66% / cover;
+}
+.log-head,
+.log-head h1,
+.log-head button,
+.log-head > div,
+.player-score {
+  display: flex;
+  align-items: center;
+}
+.log-head {
+  gap: clamp(6px, 1.8dvmax, 36px);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.log-head .icon-button {
+  margin-left: -9px;
+  min-width: 42px;
+  min-height: 42px;
+  color: inherit;
+  background: none;
+  border: 0;
+  justify-content: center;
+}
+.log-head h1 {
+  white-space: nowrap;
+  line-height: 1;
+  gap: 1.7dvmax;
+  font-size: clamp(12px, 1.6dvmax, 24px);
+}
+.log-head h1 span {
+  font: 900 clamp(22px, min(4.2dvmax, 8dvmin), 72px)/1 var(--display);
+  transform: skewX(-10deg);
+  letter-spacing: 0.015em;
+}
+.log-head time {
+  color: var(--muted);
+  font: 700 clamp(13px, 1.6dvmax, 24px)/1 var(--display);
+  white-space: nowrap;
+}
+.log-head > div {
+  margin-left: auto;
+  align-self: stretch;
+  align-items: stretch;
+}
+.log-head > div > button {
+  gap: 0.5em;
+  justify-content: center;
+  padding: 0 1.7em;
+  color: var(--muted);
+  font-size: clamp(12px, 1.55dvmax, 20px);
+  background: none;
+  font-weight: 700;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  margin-top: 5px;
+}
+.log-head > div > button[aria-pressed='true'] {
+  color: var(--bg);
+  background: var(--ink);
+  box-shadow: inset 0 -3px var(--blue-side);
+}
+.log-head > div > button svg {
+  font-size: 1.3em;
+}
+.score-list {
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--lines), minmax(44px, 1fr));
+  column-gap: 2.7dvmax;
+  row-gap: clamp(3px, 1dvmin, 10px);
+  overflow: auto;
+  min-height: 0;
+  display: grid;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.player-score {
+  position: relative;
+  min-width: 0;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  gap: clamp(7px, 1.25dvmax, 28px);
+  padding: 0 1.1dvmax 0 0;
+  clip-path: var(--cut);
+  border-bottom: 1px solid var(--line);
+  --lead: var(--action);
+  animation: row-arrival 200ms var(--interaction-ease) calc(var(--row-index) * 35ms) both;
+}
+:root[data-theme='dark'] .player-score {
+  background: var(--pane-black);
+}
+.player-score[data-top='true'] {
+  --lead: #cf9d30;
+  border-bottom-color: var(--lead);
+}
+.player-score:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+.score-avatar {
+  height: 100%;
+  max-width: 21%;
+  position: relative;
+  flex: none;
+  aspect-ratio: 1.2;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.score-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.score-avatar > b {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background: #161620ea;
+  color: white;
+  padding: 0.1em 0.36em;
+  font-size: clamp(11px, 1.3dvmax, 17px);
+}
+.player-score[data-top='true'] .score-avatar > b {
+  background: #edd89b;
+  color: #111116;
+}
+.log-owner {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  flex: 1;
+  line-height: 1.18;
+}
+.log-owner strong {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  display: block;
+  font-size: clamp(12px, 1.65dvmax, 25px);
+}
+.log-owner > span,
+.log-career > small {
+  display: block;
+  margin-top: 0.32em;
+  font-size: clamp(10px, 1.25dvmax, 16px);
+  color: var(--muted);
+}
+.log-wl {
+  font-size: clamp(11px, 1.3dvmax, 18px);
+  white-space: nowrap;
+}
+.log-wl b {
+  font: 700 clamp(18px, 2.5dvmax, 35px)/1 var(--display);
+  color: var(--win);
+}
+.log-wl b + b {
+  margin-left: 0.15em;
+  color: var(--loss);
+}
+.log-career {
+  min-width: clamp(50px, 7.5dvmax, 135px);
+  text-align: right;
+  color: var(--lead);
+}
+.log-career[data-sign='1'] {
+  color: var(--win);
+}
+.log-career[data-sign='-1'] {
+  color: var(--loss);
+}
+.log-career > small {
+  margin-top: 0;
+  line-height: 1;
+}
+.log-career > b {
+  font: 700 clamp(19px, 2.8dvmax, 46px)/1 var(--display);
+  white-space: nowrap;
+}
+.player-score > svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+@media (hover: hover) {
+  .player-score:hover {
+    background: var(--action-soft) !important;
+  }
+}
+#root > .screen-history .topbar {
+  position: relative;
+  top: auto;
+  max-width: none;
+  padding: 0;
+  gap: 1.2dvmax;
+  margin: 0;
+  background: none;
+  border-color: var(--line);
+  height: auto;
+}
+#root > .screen-history .topbar .icon-button {
+  margin-left: -9px;
+}
+.screen-history .nav-title {
+  font-size: clamp(14px, 1.8dvmax, 28px);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.screen-history .nav-title:before {
+  content: 'RECORD';
+  display: inline-block;
+  transform: skewX(-10deg);
+  font: 900 clamp(22px, min(4.2dvmax, 8dvmin), 72px)/1 var(--display);
+  margin-right: 2dvmax;
+  vertical-align: middle;
+}
+#root > .screen-history .history-main.session-log {
+  margin: 0;
+  max-width: none;
+  padding: 0;
+  min-height: 0;
+  width: 100%;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+.session-log .session-summary,
+.session-log .session-table {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 0 0 3dvmin;
+  scrollbar-color: var(--line) transparent;
+}
+.session-table .history-tabs,
+.session-summary .segments {
+  clip-path: var(--cut);
+  border-radius: 0;
+}
+.session-table .history-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 0 12px #0001;
+}
+.session-table .history-tabs button,
+.session-summary .segments button {
+  border-radius: 0;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  color: var(--muted);
+  font-weight: 700;
+}
+.session-table .history-tabs button[aria-pressed='true'],
+.session-summary .segments button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: inset 0 -3px var(--blue-side);
+}
+.session-summary .lifetime-points {
+  clip-path: var(--cut);
+  background:
+    linear-gradient(90deg, #08080ee0, #14151a64, #060609cd),
+    var(--tunnel) center 55% / cover;
+}
+@container game (max-height:540px) {
+  #root > .app-shell:is(.screen-history-list, .screen-history) {
+    --gutter: max(12px, 2.2dvmax);
+    --head: 44px;
+    gap: 6px;
+  }
+  .session-summary .lifetime-points {
+    min-height: 45px;
+    padding: 5px 10px;
+    margin-bottom: 7px;
+  }
+  .session-summary .segments {
+    margin: 0 0 7px;
+  }
+  .session-summary .history-date {
+    margin: 0 0 5px;
+    gap: 5px;
+  }
+  .session-summary .history-outcome-bar {
+    margin: 7px 0;
+  }
+  .session-summary .history-note,
+  .session-table .history-note {
+    margin: 5px 0;
+    line-height: 1.45;
+  }
+  .session-summary .scoreboard {
+    margin: 7px 0;
+  }
+  .session-table .history-tabs button,
+  .session-summary .segments button {
+    min-height: 36px;
+  }
+  .session-summary .points-trend {
+    margin: 6px 0;
+  }
+}
+@container game (max-width:735px) {
+  .score-list {
+    column-gap: 10px;
+  }
+  .player-score {
+    gap: 6px;
+  }
+  .log-head h1 > span,
+  .screen-history .nav-title:before {
+    font-size: 20px;
+  }
+  .log-head > div > button {
+    padding-inline: 10px;
+    font-size: 11px;
+    gap: 0.25em;
+  }
+  .player-score > svg {
+    display: none;
+  }
+  .log-wl,
+  .log-owner > span,
+  .log-career > small {
+    font-size: 10px;
+  }
+  .log-owner strong {
+    font-size: 11px;
+  }
+  .log-career {
+    min-width: 38px;
+  }
+  .log-career > b,
+  .log-wl b {
+    font-size: 16px;
+  }
+}
+@container game (max-height:300px) {
+  .score-list {
+    grid-template-rows: repeat(var(--lines), minmax(39px, 1fr));
+  }
+}

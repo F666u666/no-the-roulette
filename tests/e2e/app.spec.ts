@@ -9,7 +9,9 @@ test('members, unique draws, individual and full rerolls, persistence', async ({
     await page.getByRole('button', { name: new RegExp(name + '.*89') }).click();
   await expect(page.locator('.member-card[aria-pressed=true]')).toHaveCount(3);
   await page.getByRole('button', { name: '3人で抽選する', exact: true }).click();
-  await expect(page.locator('.result-card')).toHaveCount(3);
+  await expect(page.locator('.board-seat')).toHaveCount(3);
+  await page.getByRole('button', { name: '個別の戦績と操作を表示' }).click();
+  await expect(page.locator('.result-label')).toHaveCount(3);
   const first = await page.locator('.result-label strong').allTextContents();
   expect(new Set(first).size).toBe(3);
   await page.getByRole('button', { name: 'いっさだけ再抽選', exact: true }).click();
@@ -38,28 +40,29 @@ test('add, empty draft recovery, landscape edit, rename, delete confirmation', a
   await page.reload();
   await expect(page.locator('.editor')).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.locator('.rotate-hint')).toBeHidden();
+  await expect(page.locator('.editor-done')).toBeInViewport();
   await page.getByRole('button', { name: 'マリオ', exact: true }).click();
   await page.getByRole('button', { name: 'ソラ', exact: true }).click();
   await page.getByRole('button', { name: '完了', exact: true }).click();
-  await expect(page.locator('.profile-name')).toHaveText('テストメンバー');
+  await expect(page.locator('.player-credit strong')).toHaveText('テストメンバー');
   const color = await page.locator('.detail-screen').getAttribute('style');
   await page.getByRole('button', { name: '名前を変更' }).click();
   await page.getByLabel('プレイヤー名').fill('変更した名前');
   await page.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(page.locator('.profile-name')).toHaveText('変更した名前');
+  await expect(page.locator('.player-credit strong')).toHaveText('変更した名前');
   expect(await page.locator('.detail-screen').getAttribute('style')).toBe(color);
   await page.getByRole('button', { name: 'プレイヤーを削除' }).click();
   await page.getByRole('button', { name: 'キャンセル' }).click();
   await expect(page.locator('.detail-screen')).toBeVisible();
   await page.getByRole('button', { name: 'プレイヤーを削除' }).click();
   await page.getByRole('button', { name: '削除', exact: true }).click();
-  await expect(page.locator('.settings-card')).toHaveCount(10);
+  await expect(page.locator('.player-key')).toHaveCount(10);
 });
 test('installed cache reloads offline, including unused art and SE', async ({ page, context }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  await expect(page.getByText('オフラインの準備完了')).toBeVisible();
+  await page.getByRole('button', { name: 'データ', exact: true }).click();
+  await expect(page.getByText('オフライン準備完了')).toBeVisible({ timeout: 15000 });
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await context.setOffline(true);
   await page.reload();
@@ -69,24 +72,34 @@ test('installed cache reloads offline, including unused art and SE', async ({ pa
   await expect(page.locator('.result-card')).toHaveCount(1);
   expect(
     await page.evaluate(async () => {
-      const paths = ['/fighters/sora.webp', '/assets/sounds/reroll.wav', '/assets/mascots/11.svg'];
+      const paths = [
+        '/fighters/sora.webp',
+        '/fighters/portraits/sora.webp',
+        '/assets/sounds/reroll.wav',
+        '/assets/sounds/rise.wav',
+        '/assets/arena/tunnel.webp',
+        '/assets/arena/orbit.mp3',
+      ];
       return Promise.all(paths.map(async (path) => (await fetch(path)).ok));
     }),
   ).toEqual([true, true, true]);
   await page.getByRole('button', { name: 'メンバー変更' }).click();
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  await page.locator('.settings-card').first().click();
-  await page.locator('.candidate-preview').click();
+  await page.locator('.player-key').first().click();
+  await page.getByRole('button', { name: '候補を編集' }).click();
   await expect(page.locator('.fighter-cell')).toHaveCount(89);
-  expect(
-    await page
-      .locator('img')
-      .evaluateAll((imgs) =>
-        imgs.every(
-          (img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
+  await expect
+    .poll(() =>
+      page
+        .locator('img')
+        .evaluateAll((imgs) =>
+          imgs.every(
+            (img) =>
+              (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
+          ),
         ),
-      ),
-  ).toBe(true);
+    )
+    .toBe(true);
 });
 test('small and large iPhone layouts keep controls reachable with no horizontal overflow', async ({
   page,
@@ -111,8 +124,8 @@ test('small and large iPhone layouts keep controls reachable with no horizontal 
 test('fighter search and selected-only view preserve the candidate pool', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '設定', exact: true }).click();
-  await page.locator('.settings-card').first().click();
-  await page.locator('.candidate-preview').click();
+  await page.locator('.player-key').first().click();
+  await page.getByRole('button', { name: '候補を編集' }).click();
   const query = page.getByRole('textbox', { name: 'ファイターを検索' });
   await query.fill('joker');
   await expect(page.locator('.fighter-cell')).toHaveCount(1);
@@ -129,7 +142,7 @@ test('fighter search and selected-only view preserve the candidate pool', async 
   await page.getByRole('button', { name: 'すべて', exact: true }).click();
   await expect(page.locator('.fighter-cell')).toHaveCount(89);
   await page.getByRole('button', { name: '完了', exact: true }).click();
-  await expect(page.locator('.preview-title')).toContainText('88');
+  await expect(page.locator('.player-credit .sr-only')).toHaveText('88');
 });
 test('hold one player, record a reroll, inspect and export results', async ({ page }) => {
   await page.goto('/');

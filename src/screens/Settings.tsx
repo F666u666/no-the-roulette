@@ -1,32 +1,70 @@
+import { useRef, useEffect, useState } from 'react';
 import { Backup } from '../components/Backup';
 import { speeds, type Speed } from '../services/session';
 import { isStandalone } from '../data/assetUrl';
 import { FighterArt } from '../components/Art';
 import { portraitFor } from '../data/portraits';
-import { Plus, CaretRight, CloudCheck, DownloadSimple } from '@phosphor-icons/react';
+import { fighterById } from '../data/fighters';
+import {
+  Plus,
+  CloudCheck,
+  DownloadSimple,
+  SlidersHorizontal,
+  PencilSimple,
+  Play,
+  CaretLeft,
+  CaretRight,
+  UsersThree,
+} from '@phosphor-icons/react';
 import type { AppData } from '../models/types';
 import { Back, Switch } from '../components/Primitives';
 import type { PwaStatus } from '../services/pwa';
-export function Settings({
-  data,
-  back,
-  add,
-  detail,
-  sound,
-  pwa,
-  update,
-  readLink,
-  dark,
-  theme,
-  speed,
-  setSpeed,
-  restore,
-}: {
+import { playSound, hush, duckMusic } from '../services/audio';
+import { DrawStage } from '../components/DrawStage';
+import { PlayerStage } from '../components/PlayerStage';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import type { Entry } from '../services/spin';
+
+const tabs = ['メンバー', '演出と音', 'データ', '遊び方'] as const;
+type Tab = (typeof tabs)[number];
+const guide = [
+  [
+    '候補の選び方',
+    '下の名前で参加者を選びます。中央の「編集」からその人の候補を変更できます。',
+    '顔をタップすると登場する姿を確認できます。プレビューは抽選結果に影響しません。',
+  ],
+  [
+    '抽選のしくみ',
+    '1人なら自分が選んだ候補から均等に選びます。前回除外がオンなら本人の直前の1体を外します。',
+    '候補が40体なら各2.5%。直前の1体を外すと残り39体から各約2.56%です。タイミングや過去の出現回数で確率は変わりません。',
+  ],
+  [
+    '複数人と再抽選',
+    '一斉抽選ではキャラの重複がない組み合わせから同じ確率で選びます。人によって候補が違う場合は各キャラの確率が変わります。',
+    '固定した人を除いて引き直せます。1人だけ再抽選するときは他の人の表示キャラを除外しません。',
+  ],
+  [
+    'タップで決定',
+    '1人ずつ発表します。金色の範囲で止めると特別な演出が入ります。抽選結果やポイントは変わりません。',
+    '結果は開始時に確定します。演出に出る顔は最大7体です。画面に収まらない候補も抽選に含まれます。',
+  ],
+  [
+    '履歴とポイント',
+    '勝ち・負けを押すと戦績が記録されます。ボーナスは「詳細」で選べます。再抽選で出たキャラは勝敗を記録したときだけ数えます。',
+    '今日の区切りは毎日18時です。日付を変えると以前の履歴を見られます。累計ポイントは残ります。',
+  ],
+];
+type Props = {
   data: AppData;
   back: () => void;
   add: () => void;
   detail: (id: string) => void;
+  edit: (id: string) => void;
+  focusId: string;
+  focusPlayer: (id: string) => void;
   sound: () => void;
+  music: boolean;
+  toggleMusic: () => void;
   pwa: PwaStatus;
   update: () => void;
   readLink: () => void;
@@ -35,97 +73,305 @@ export function Settings({
   speed: Speed;
   setSpeed: (s: Speed) => void;
   restore: (d: AppData) => void;
-}) {
+};
+export function Settings({
+  data,
+  back,
+  add,
+  detail,
+  edit,
+  focusId,
+  focusPlayer,
+  sound,
+  music,
+  toggleMusic,
+  pwa,
+  update,
+  readLink,
+  dark,
+  theme,
+  speed,
+  setSpeed,
+  restore,
+}: Props) {
+  const [tab, setTab] = useState<Tab>(tabs[0]);
+  const [topic, setTopic] = useState(0);
+  const [demo, setDemo] = useState<Entry[] | null>(null);
+  const [example, setExample] = useState('');
+  const previewKey = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  const selectedKey = useRef<HTMLButtonElement>(null);
+  const reduced = useReducedMotion();
+  const { players } = data;
+  const focus =
+    players.find((p) => p.id === focusId) ??
+    players.find((p) => data.selected.includes(p.id)) ??
+    players[0];
+  const index = players.indexOf(focus);
+  const lead = focus ? portraitFor(focus, index) : undefined;
+  const showing =
+    tab === '演出と音' && focus?.candidates.includes(example) ? fighterById[example] : lead;
+  const disabled = !speeds[speed] || reduced;
+  const standalone = isStandalone();
+  const current = focus?.candidates.indexOf(showing?.id ?? '') ?? 0;
+  function move(delta: number) {
+    if (!focus?.candidates.length) return;
+    setExample(
+      focus.candidates[(current + delta + focus.candidates.length) % focus.candidates.length],
+    );
+    playSound('select', data.sound);
+  }
+  function preview() {
+    if (!focus || !showing || disabled) return;
+    hush();
+    playSound('start', data.sound);
+    setDemo([
+      {
+        playerName: focus.name,
+        playerId: focus.id,
+        seat: 0,
+        candidates: focus.candidates,
+        winner: showing.id,
+      },
+    ]);
+  }
+  useEffect(() => {
+    if (!demo) {
+      if (returning.current) previewKey.current?.focus({ preventScroll: true });
+      returning.current = false;
+      return;
+    }
+    returning.current = true;
+    duckMusic(true);
+    return () => duckMusic(false);
+  }, [demo]);
+  useEffect(() => {
+    if (reduced && demo) {
+      hush();
+      setDemo(null);
+    }
+  }, [reduced, demo]);
+  useEffect(() => {
+    if (tab === 'メンバー')
+      selectedKey.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [tab, focus?.id]);
+  if (demo && !disabled)
+    return (
+      <DrawStage
+        mode="demo"
+        entries={demo}
+        duration={speeds[speed]}
+        previous={[]}
+        soundOn={data.sound}
+        onDone={() => setDemo(null)}
+      />
+    );
   return (
-    <>
-      <header className="topbar">
+    <div className="options" data-blue={index % 2 === 1}>
+      <header className="options-roof">
         <Back onClick={back} />
-        <span className="nav-title">設定</span>
-        <span className="header-meta">{data.players.length}人</span>
-      </header>
-      <main className="settings-main">
-        <div className="crew-hero">
-          <h1>いつものメンバー</h1>
-          <p>名前と候補キャラを設定</p>
-        </div>
-        <button className="add-player" onClick={add}>
-          <Plus size={22} weight="bold" />
-          プレイヤー追加
-        </button>
-        <button className="secondary read-player-button" onClick={readLink}>
-          <DownloadSimple size={19} />
-          共有リンクを読み込む
-        </button>
-        <div className="settings-grid">
-          {data.players.map((p, i) => (
-            <button className="settings-card" key={p.id} onClick={() => detail(p.id)}>
-              <span className="settings-avatar">
-                {portraitFor(p, i) && <FighterArt fighter={portraitFor(p, i)} portrait />}
-              </span>
-              <div className="settings-card-label">
-                <strong>{p.name}</strong>
-                <span>
-                  候補 {p.candidates.length}体 <CaretRight size={14} />
-                </span>
-              </div>
+        <h1 lang="en" aria-label="設定">
+          OPTIONS
+        </h1>
+        <nav aria-label="設定カテゴリ">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => {
+                setTab(t);
+                setExample('');
+                playSound('select', data.sound);
+              }}
+            >
+              {t}
             </button>
           ))}
-        </div>
-        <section className="preferences">
-          <h2>表示とサウンド</h2>
-          <Switch label="ダークモード" checked={dark} onChange={theme} />
-          <Switch label="効果音" checked={data.sound} onChange={sound} />
-          <h3>抽選演出</h3>
-          <div className="segments">
-            {(Object.keys(speeds) as Speed[]).map((s) => (
-              <button key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
-                {s}
+        </nav>
+      </header>
+      <main key={tab} className="options-body">
+        {tab === 'メンバー' && (
+          <>
+            <section className="console-menu">
+              <div className="player-bank">
+                {players.map((p, i) => {
+                  const actor = portraitFor(p, i);
+                  return (
+                    <button
+                      key={p.id}
+                      ref={focus === p ? selectedKey : null}
+                      className="player-key"
+                      aria-pressed={focus === p}
+                      aria-label={p.name}
+                      onClick={() => {
+                        focusPlayer(p.id);
+                        playSound('select', data.sound);
+                      }}
+                    >
+                      <span>{p.name}</span>
+                      {actor && <FighterArt fighter={actor} portrait />}
+                    </button>
+                  );
+                })}
+                {!players.length && <p>プレイヤーを追加して候補を選んでください</p>}
+              </div>
+              <div className="option-actions">
+                <button onClick={add}>
+                  <Plus weight="bold" />
+                  プレイヤー追加
+                </button>
+                <button aria-label="共有リンクを読み込む" onClick={readLink}>
+                  <DownloadSimple weight="bold" />
+                  リンク読込
+                </button>
+              </div>
+            </section>
+            {focus && (
+              <PlayerStage player={focus} fighter={showing}>
+                <button onClick={() => detail(focus.id)}>
+                  <SlidersHorizontal />
+                  個人設定
+                </button>
+                <button className="option-confirm" onClick={() => edit(focus.id)}>
+                  <PencilSimple weight="bold" />
+                  候補を編集
+                </button>
+              </PlayerStage>
+            )}
+          </>
+        )}
+        {tab === '演出と音' && (
+          <>
+            <section className="console-menu">
+              <div className="sound-controls">
+                <Switch label="効果音" checked={data.sound} onChange={sound} />
+                <Switch label="BGM　Orbit Line" checked={music} onChange={toggleMusic} />
+                <Switch label="履歴・ダイアログを暗くする" checked={dark} onChange={theme} />
+                <h2>登場演出の長さ</h2>
+                <div className="speed-select">
+                  {(Object.keys(speeds) as Speed[]).map((s) => (
+                    <button
+                      key={s}
+                      aria-pressed={speed === s}
+                      onClick={() => {
+                        setSpeed(s);
+                        playSound('select', data.sound);
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                {reduced && <p>端末の「視差効果を減らす」が有効です</p>}
+              </div>
+            </section>
+            {focus && showing ? (
+              <PlayerStage player={focus} fighter={showing}>
+                {focus.candidates.length > 1 && (
+                  <button
+                    className="actor-step"
+                    aria-label="前の候補を表示"
+                    onClick={() => move(-1)}
+                  >
+                    <CaretLeft weight="bold" />
+                  </button>
+                )}
+                <button
+                  className="option-confirm"
+                  ref={previewKey}
+                  onClick={preview}
+                  disabled={disabled}
+                >
+                  <Play weight="fill" />
+                  {disabled ? '演出オフ' : '登場を試す'}
+                </button>
+                {focus.candidates.length > 1 && (
+                  <button
+                    className="actor-step"
+                    aria-label="次の候補を表示"
+                    onClick={() => move(1)}
+                  >
+                    <CaretRight weight="bold" />
+                  </button>
+                )}
+              </PlayerStage>
+            ) : (
+              <div className="option-info">
+                <p>メンバーと候補を登録すると登場演出を試せます</p>
+              </div>
+            )}
+          </>
+        )}
+        {tab === 'データ' && (
+          <>
+            <div className="option-info">
+              <Backup data={data} restore={restore} />
+              <button className="link-entry" onClick={readLink}>
+                <UsersThree />
+                1人分を共有リンクから読み込む
+                <CaretRight />
               </button>
-            ))}
-          </div>
-          <Backup data={data} restore={restore} />
-          <div className="pwa-status">
-            <CloudCheck size={19} />
-            <span>
-              {pwa.offlineReady
-                ? 'オフラインの準備完了'
-                : pwa.error
-                  ? 'オフライン準備に失敗。通信を確認して再起動'
-                  : 'オフラインの準備中'}
-            </span>
-          </div>
-          {pwa.update && (
-            <button className="secondary" onClick={update}>
-              <DownloadSimple size={18} />
-              新しいバージョンを開く
-            </button>
-          )}
-          <details className="fairness-note">
-            <summary>抽選のしくみ</summary>
-            <p>
-              固定した人は抽選から外れます。残りの人を同時に抽選するときは、選んだ候補から重複しない組み合わせを同じ確率で選びます。個別の再抽選は、他の人の表示キャラに関係なく選びます。前回除外がONなら、本人の直前のキャラだけ外します。
-            </p>
-            <p>
-              1人・候補40体・前回除外OFFなら各2.5%。ONで直前の1体を除く場合は、残り39体から各約2.56%です。複数人で候補が異なる場合は、重複を避ける条件によって1体ごとの確率も変わります。
-            </p>
-            <p>
-              過去の出現回数で重みは変えません。40体から10回選ぶと、どこかで同じキャラが再登場する確率は約71%です（1人・前回除外OFFの場合）。
-            </p>
-          </details>
-          <details>
-            <summary>ホーム画面に追加</summary>
-            <p>
-              Safariの共有メニューから「ホーム画面に追加」を選びます。オフラインの準備完了後は、通信なしで遊べます。
-            </p>
-          </details>
-          {!isStandalone() && (
-            <p>
-              <a href="/effects/index.html">演出プレビュー</a>
-            </p>
-          )}
-          <p className="local-note">脳THEルーレット 3.0.0 · この端末に自動保存</p>
-        </section>
+            </div>
+            <div className="option-info">
+              <h2>
+                <CloudCheck />
+                {standalone
+                  ? 'オフライン版'
+                  : pwa.offlineReady
+                    ? 'オフライン準備完了'
+                    : pwa.error
+                      ? 'オフライン準備に失敗'
+                      : 'オフライン準備中'}
+              </h2>
+              {pwa.update && (
+                <button className="link-entry" onClick={update}>
+                  <DownloadSimple />
+                  新しいバージョンを開く
+                </button>
+              )}
+              <p>
+                {standalone
+                  ? 'このファイルだけで遊べます。ファイルを移動する前にバックアップを保存してください。'
+                  : pwa.error
+                    ? '通信を確認してアプリを開き直してください。'
+                    : 'Safariの共有メニューから「ホーム画面に追加」を選びます。準備が終わると通信なしで遊べます。'}
+              </p>
+              <p>データはこの端末に自動保存されます</p>
+              {!standalone && (
+                <a className="lab-link" href="/effects/index.html">
+                  演出ライブラリの実験室
+                </a>
+              )}
+            </div>
+          </>
+        )}
+        {tab === '遊び方' && (
+          <>
+            <div className="console-menu">
+              <div className="command-list">
+                {guide.map(([label], i) => (
+                  <button
+                    key={label}
+                    aria-pressed={topic === i}
+                    onClick={() => {
+                      setTopic(i);
+                      playSound('select', data.sound);
+                    }}
+                  >
+                    {label}
+                    <CaretRight />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <article className="option-info" key={topic} aria-live="polite">
+              <h2>{guide[topic][0]}</h2>
+              <p>{guide[topic][1]}</p>
+              <p>{guide[topic][2]}</p>
+            </article>
+          </>
+        )}
       </main>
-    </>
+    </div>
   );
 }

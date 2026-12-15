@@ -6,7 +6,8 @@ export function useStore() {
   const current = useRef<AppData | null>(null);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
-  const queue = useRef(Promise.resolve());
+  const writing = useRef(false);
+  const pending = useRef<AppData | null>(null);
   useEffect(() => {
     let alive = true;
     void loadData()
@@ -24,13 +25,28 @@ export function useStore() {
     };
   }, []);
   const persist = useCallback((next: AppData) => {
-    queue.current = queue.current
-      .catch(() => {})
-      .then(() => saveData(next))
-      .then(() => setSaveError(''))
-      .catch(() =>
-        setSaveError('端末に保存できませんでした。空き容量を確認して再試行してください。'),
-      );
+    // Each immutable snapshot includes every previous edit. Allow one
+    // transaction in flight and retain only the newest complete successor,
+    // even when the roster or scoring options are tapped in rapid succession.
+    pending.current = next;
+    if (writing.current) return;
+    writing.current = true;
+    void (async () => {
+      try {
+        while (pending.current) {
+          const snapshot = pending.current;
+          pending.current = null;
+          try {
+            await saveData(snapshot);
+            setSaveError('');
+          } catch {
+            setSaveError('端末に保存できませんでした。空き容量を確認して再試行してください。');
+          }
+        }
+      } finally {
+        writing.current = false;
+      }
+    })();
   }, []);
   const update = useCallback(
     (change: (d: AppData) => AppData) => {

@@ -1,0 +1,290 @@
+/* Result sheet. Keep the fighter, score and close action on stage while
+   the right side scrolls independently for bonus and teammate selection. */
+dialog.dialog.scorebook {
+  --sheet-row: clamp(34px, 9.35dvmin, 52px);
+  --sheet-edge: clamp(7px, 1.9dvmin, 19px);
+  --stripe: var(--blue-side);
+  width: min(1050px, calc(var(--board-width) - var(--safe-left) - var(--safe-right) - 26px));
+  height: min(555px, calc(var(--board-height) - var(--safe-top) - var(--safe-bottom) - 16px));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0;
+  border-top: 2px solid var(--stripe);
+}
+dialog.dialog.scorebook > div {
+  display: grid;
+  height: 100%;
+  padding: 0;
+  grid-template-columns: minmax(180px, 33fr) minmax(0, 67fr);
+  grid-template-rows: calc(var(--sheet-row) + 8px) minmax(0, 1fr);
+  grid-template-areas: 'name head' 'score options';
+}
+.scorebook h2 {
+  grid-area: name;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 var(--sheet-edge);
+  font-size: clamp(13px, min(2dvmax, 4dvmin), 20px);
+  border-bottom: 1px solid var(--line);
+}
+.bout-head,
+.bout-head button,
+.bout-character,
+.bout-character .match-point-preview,
+.bout-character .match-record-preview {
+  display: flex;
+  align-items: center;
+}
+.bout-head {
+  grid-area: head;
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--sheet-edge);
+  justify-content: space-between;
+}
+.bout-head span {
+  font: 900 italic clamp(18px, 5.4dvmin, 32px)/1 var(--display);
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.dialog .bout-head .primary {
+  min-height: var(--sheet-row);
+  width: auto;
+  min-width: 96px;
+  gap: 0.5em;
+  padding: 3px 20px;
+  border: 0;
+  font-size: 14px;
+}
+.bout-character,
+.bout-options {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.bout-character {
+  grid-area: score;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(3px, 1dvmin, 8px);
+  padding: var(--sheet-edge);
+}
+.bout-character .match-record-preview {
+  flex: 1;
+  gap: 0.7em;
+  margin: 0;
+  min-height: 60px;
+}
+.dialog .bout-character .match-record-preview .fighter-art {
+  width: min(39%, 27dvmin);
+  height: auto;
+  max-height: 32dvmin;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  border: 0;
+  clip-path: var(--cut);
+}
+.bout-character .match-record-preview > div {
+  gap: 4px;
+}
+.bout-character .match-record-preview strong {
+  font-size: clamp(14px, 2.12dvmax, 22px);
+  line-height: 1.25;
+}
+.bout-character .match-record-preview span {
+  font-size: clamp(11px, 1.58dvmax, 16px);
+  font-weight: 700;
+}
+.bout-character .match-record-preview small {
+  font-size: clamp(9px, 1.02dvmax, 12px);
+}
+.dialog .bout-character .outcome-buttons {
+  margin: 0;
+}
+.dialog .bout-character .outcome-buttons > button {
+  flex: 1;
+  min-height: calc(var(--sheet-row) + 6px);
+  gap: 4px;
+  padding: 4px;
+  font-size: clamp(12px, 1.63dvmax, 17px);
+  border-radius: 0;
+  clip-path: var(--cut);
+}
+.dialog .bout-character .match-confirm {
+  position: static;
+  background: none;
+  padding: 0.7em 0 0.36em;
+}
+.dialog .bout-character .match-point-preview {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  min-height: 28px;
+}
+.bout-character .match-point-preview > span {
+  color: var(--muted);
+  font-size: clamp(11px, 1.49dvmax, 16px);
+}
+.dialog .bout-character .match-point-preview strong {
+  font: 900 italic clamp(23px, 7.9dvmin, 46px)/1 var(--display);
+}
+.dialog .bout-character .match-point-preview strong[data-sign='win'] {
+  color: var(--win);
+}
+.dialog .bout-character .match-point-preview strong[data-sign='loss'] {
+  color: var(--loss);
+}
+.dialog .bout-character .match-point-preview strong[data-sign='none'] {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  font-size: clamp(12px, 1.62dvmax, 17px);
+  color: var(--muted);
+  font-style: normal;
+}
+.dialog .bout-character .record-clear {
+  margin: 0;
+  min-height: var(--sheet-row);
+  font-size: 11px;
+}
+.bout-options {
+  grid-area: options;
+  padding: var(--sheet-edge);
+}
+.bout-options .quick-bonus {
+  margin: 0 0 6px;
+  gap: 4px;
+}
+.bout-options .quick-bonus button {
+  font-size: clamp(11px, 1.6dvmax, 17px);
+  font-weight: 700;
+  min-height: var(--sheet-row);
+  clip-path: var(--cut);
+}
+.bout-options .match-bonuses,
+.bout-options .kills-checklist {
+  display: grid;
+  gap: 3px;
+}
+.bout-options .match-bonuses {
+  min-width: 0;
+  grid-template-columns: 1fr 1.29fr 0.84fr;
+  margin: 0;
+}
+.bout-options .match-bonuses legend {
+  padding: 0;
+}
+.bout-options .kills-checklist {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.bout-options .match-bonuses > small,
+.dialog .bout-options .bonus-section-label {
+  grid-column: 1/-1;
+}
+.bout-options .match-bonuses > small {
+  font-size: clamp(10px, 1.18dvmax, 13px);
+  margin: 0.25em 0;
+  line-height: 1.38;
+}
+.dialog .bout-options .bonus-section-label {
+  margin: 0.36em 0 0.1em;
+  line-height: 1.28;
+  font-size: clamp(12px, 1.5dvmax, 17px);
+}
+.bout-options .bonus-section-label small {
+  font-size: clamp(10px, 1.26dvmax, 14px);
+}
+.bout-options .match-bonuses label:not(.kills-option),
+.bout-options .team-match-record label {
+  cursor: pointer;
+  min-width: 0;
+  min-height: var(--sheet-row);
+  padding: 0.4em 0.62em;
+  font-size: clamp(11px, 1.49dvmax, 16px);
+  line-height: 1.23;
+  gap: 0.5em;
+  background: var(--paper);
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  transition: scale 120ms var(--interaction-ease);
+}
+.bout-options .match-bonuses label:active {
+  scale: 0.97;
+}
+.bout-options .match-bonuses label:has(input:checked),
+.bout-options .team-match-record label:has(input:checked) {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--stripe);
+  font-weight: 700;
+}
+.bout-options label b {
+  color: var(--action);
+  font-size: 1.1em;
+  font-variant-numeric: tabular-nums;
+}
+.bout-options .match-bonuses > label:last-of-type b {
+  color: var(--loss);
+}
+.dialog .bout-options input[type='checkbox'] {
+  flex: none;
+  width: clamp(15px, 3.9dvmin, 21px);
+  height: clamp(15px, 3.9dvmin, 21px);
+  margin: 0;
+  padding: 0;
+}
+.bout-options .team-match-record {
+  margin: 0.48em 0 0;
+  padding: 0;
+}
+.bout-options .team-match-record summary {
+  align-content: center;
+  padding: 0.65em 0.2em;
+  min-height: var(--sheet-row);
+  font-size: clamp(12px, 1.46dvmax, 16px);
+  color: var(--action);
+}
+.bout-options .team-match-record p {
+  margin-bottom: 7px;
+  line-height: 1.4;
+}
+.bout-options .team-match-record label {
+  margin-top: 3px;
+}
+@container game (max-height:375px) {
+  .bout-character .match-record-preview small {
+    display: none;
+  }
+  .dialog .bout-character .match-confirm {
+    padding: 0.4em 0 0.22em;
+  }
+  .bout-options .match-bonuses > small {
+    margin: 0;
+  }
+}
+@container game (max-width:650px) {
+  .bout-options .match-bonuses label:not(.kills-option) {
+    padding: 4px;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .dialog .bout-options input[type='checkbox'] {
+    width: 14px;
+    height: 14px;
+  }
+  .bout-options .match-bonuses {
+    grid-template-columns: 1fr 1.32fr 0.87fr;
+  }
+  .bout-options .quick-bonus button {
+    font-size: 10px;
+  }
+  .bout-character .match-record-preview {
+    gap: 5px;
+  }
+}
