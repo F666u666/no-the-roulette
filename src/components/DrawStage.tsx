@@ -1,3 +1,4 @@
+import { SoloReel, mountReel } from './SoloReel';
 import { memo, useRef, useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import { FastForward, CaretDoubleRight } from '@phosphor-icons/react';
 import { FighterArt } from './Art';
@@ -197,7 +198,14 @@ function Act({
   count: number;
   skip: () => void;
 }) {
-  const { tempo, scan, contact, iris, display } = sequence(duration);
+  const { tempo, scan: standardScan, contact, iris, display } = sequence(duration);
+  const solo =
+    entries.length === 1 &&
+    count === 1 &&
+    entries[0].candidates.length > 2 &&
+    mode !== 'demo' &&
+    duration >= 240;
+  const scan = solo ? (duration > 500 ? 2450 : 1570) : standardScan;
   const reels = useMemo(() => entries.map((e) => reelFor(e)), [entries]);
   const surface = useRef<HTMLDivElement>(null);
   const skipButton = useRef<HTMLButtonElement>(null);
@@ -208,6 +216,7 @@ function Act({
   });
   useLayoutEffect(() => {
     skipButton.current?.focus({ preventScroll: true });
+    const wheel = solo ? mountReel(surface.current!) : undefined;
     const scans = Array.from(surface.current!.querySelectorAll<HTMLElement>('.scan'), mountScan);
     let animation = 0,
       elapsed = 0,
@@ -223,7 +232,7 @@ function Act({
         for (let i = 0; i < reels.length; i++) {
           const t = scan + stopDelay(i, reels.length, scan);
           const frame = frameAt(reels[i], elapsed, t);
-          const event = scans[i](frame);
+          const event = wheel ? wheel(elapsed, t) : scans[i](frame);
           if (!frame.locked) locked = false;
           if (event === 'tick' && i === 0 && elapsed - lastTick > 58 && frame.remaining > 49) {
             lastTick = elapsed;
@@ -234,7 +243,7 @@ function Act({
           lockedAt = elapsed;
           playSound('lock', soundOn);
         }
-      } else if (revealedAt === undefined && elapsed - lockedAt >= holdMs) {
+      } else if (revealedAt === undefined && elapsed - lockedAt >= (solo ? 230 : holdMs)) {
         revealedAt = elapsed;
         setRevealed(true);
         const paintedOnly = entries.length < 4 && entries.every((e) => isPainted(e.winner));
@@ -274,7 +283,7 @@ function Act({
       cancelAnimationFrame(animation);
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [entries, reels, scan, contact, display, soundOn, tempo]);
+  }, [entries, reels, solo, scan, contact, display, soundOn, tempo]);
   const active = entries[0];
   const n = entries.length;
   const rows = n > 3 ? Math.max(2, Math.ceil(n / 5)) : 1;
@@ -336,9 +345,11 @@ function Act({
         }
       >
         <div className="scans" ref={surface} aria-hidden={revealed}>
-          {entries.map((e, i) => (
-            <Scan key={e.playerId} entry={e} reel={reels[i]} />
-          ))}
+          {solo ? (
+            <SoloReel entry={active} reel={reels[0]} />
+          ) : (
+            entries.map((e, i) => <Scan key={e.playerId} entry={e} reel={reels[i]} />)
+          )}
         </div>
         {revealed && (
           <div className="splash" aria-live="polite">
