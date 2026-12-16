@@ -56,6 +56,7 @@ export const SoloReel = memo(function SoloReel({ entry, reel }: { entry: Entry; 
 
 export function mountReel(root: HTMLElement) {
   const drum = root.querySelector<HTMLElement>('.solo-machine')!;
+  const progress = drum.querySelector<HTMLElement>('.solo-readout div')!;
   const travel = Number(drum.dataset.travel);
   const reach = Math.min(4.3, Number(drum.dataset.pool) / 2);
   const units = Array.from(drum.querySelectorAll<HTMLElement>('.solo-unit'), (el) => ({
@@ -68,13 +69,14 @@ export function mountReel(root: HTMLElement) {
     const t = Math.min(1, elapsed / duration);
     const left = travel * (1 - t) ** 1.85;
     const step = Math.round(left);
-    drum.style.setProperty('--progress', String(t));
+    progress.style.setProperty('--progress', String(t));
     for (const unit of units) {
       const x = left + unit.offset;
       const a = Math.abs(x);
       const visible = a < reach;
       if (visible !== unit.visible) {
         unit.el.style.visibility = visible ? 'visible' : 'hidden';
+        unit.el.toggleAttribute('data-on', visible);
         unit.visible = visible;
       }
       if (!visible) continue;

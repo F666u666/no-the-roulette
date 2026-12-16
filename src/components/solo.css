@@ -257,4 +257,32 @@
     display: none;
   }
 }
-.solo-ticker .roll-name{font:inherit}.solo-ticker .roll-name b{color:white;font:italic 900 1em/1.35 var(--display)}
+.solo-ticker .roll-name {
+  font: inherit;
+}
+.solo-ticker .roll-name b {
+  color: white;
+  font: italic 900 1em/1.35 var(--display);
+}
+
+/* The arena shader is already transparent. Avoid an extra full-screen
+   blend and keep the three reticle highlights on small surfaces. */
+.draw-field:has(.solo-machine) .arena-fx {
+  mix-blend-mode: normal;
+  opacity: 0.74;
+}
+.solo-machine .solo-sight {
+  filter: none;
+}
+.solo-sight i:first-child {
+  box-shadow: 0 0 1.4cqmin 0.48cqmin var(--neon);
+}
+.solo-unit {
+  will-change: auto;
+}
+.solo-unit[data-on] {
+  will-change: opacity, transform;
+}
+.solo-unit[data-on]::after {
+  will-change: opacity;
+}
