@@ -20,6 +20,8 @@ import './styles/appeal.css';
 import './styles/bout.css';
 import './styles/cinema.css';
 import './styles/entrance.css';
+import './arena.css';
+import './arena.js';
 import { preferLandscape } from './services/orientation';
 preferLandscape();
 ReactDOM.createRoot(document.getElementById('root')!).render(

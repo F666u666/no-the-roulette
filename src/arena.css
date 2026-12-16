@@ -1,0 +1,103 @@
+/* Keep the score controls and their original hit areas above the stage. */
+.match-grid[data-count="2"]{
+ isolation:isolate;background:linear-gradient(108deg,#ba122c55,transparent 44% 56%,#008ce557);
+}
+.match-grid[data-count="2"] .result-card {background:transparent;border-top:2px solid var(--seat)}
+.match-grid[data-count="2"] .result-card>header {background:linear-gradient(105deg,color-mix(in srgb,var(--seat) 42%,#090912),#080912de 62%);box-shadow:0 4px 12px #0008}
+.match-grid[data-count="2"] .match-face {background:radial-gradient(ellipse at 50% 56%,transparent 30%,#06071655)}
+.match-grid[data-count="2"] .match-art:before{filter:saturate(.85) brightness(.75);opacity:.55!important}
+.match-grid[data-count="2"] .match-art .fighter-art{filter:drop-shadow(0 10px 8px #010213cb) drop-shadow(0 -2px 1px #fff9) drop-shadow(0 0 9px var(--seat))}
+.match-grid[data-count="2"] .result-label strong{font-style:italic;text-shadow:0 2px #697892,0 4px #050612,0 7px 10px #000}
+.match-grid[data-count="2"] .result-label small {letter-spacing:.12em}
+.match-grid[data-count="2"] .result-label{background:linear-gradient(105deg,transparent,#050617ae 33% 70%,transparent)}
+.match-grid[data-count="2"]::before,.match-grid[data-count="2"]::after{
+ position:absolute;left:50%;top:45%;pointer-events:none;z-index:4;
+}
+.match-grid[data-count="2"]::before{content:"";width:3px;height:81%;background:linear-gradient(transparent,#ff6645 25%,white 48%,#52daff 72%,transparent);transform:translate(-50%,-50%) skew(-9deg);box-shadow:0 0 12px #fff7}
+.match-grid[data-count="2"]::after{content:"VS";font:italic 1000 min(8vw,14vh)/1 Impact,Arial,sans-serif;letter-spacing:-.105em;padding:0 .25em .1em .12em;transform:translate(-50%,-50%) skew(-9deg);color:#fff3bc;background:linear-gradient(#fff 22%,#ffe780 48%,#ec8121 51%,#ffce50 80%,#fff);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #793513) drop-shadow(0 5px 0 #24121a) drop-shadow(0 0 12px #ff8b34)}
+.arena-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;mix-blend-mode:screen}
+@media(max-height:540px) and (orientation:landscape),(orientation:portrait){
+ .match-grid[data-count="2"]::after{font-size:7.6vmin;top:50%}
+ .match-grid[data-count="2"]::before{height:65%;top:50%;transform:translate(-50%,-50%) skew(-4deg)}
+ .match-grid[data-count="2"] .result-card:first-child .match-face{margin-right:4vmin}
+ .match-grid[data-count="2"] .result-card:nth-child(2) .match-face{margin-left:4vmin}
+}
+.app-shell .strike-button:not(:disabled){filter:drop-shadow(0 4px 0 #697183) drop-shadow(0 7px 6px #000a)}
+.app-shell .strike-button:not(:disabled) .strike-face{background:linear-gradient(175deg,#fff 25%,#dce4f1 51%,#fff 90%);color:#0b0b13;box-shadow:inset 0 -3px 0 #99a2b1}
+.app-shell .strike-button:not(:disabled):active{translate:0 3px;filter:none}
+.app-shell .cast-portrait{box-shadow:inset 0 -4px #0009,inset 0 2px #ffffff75}
+.app-shell .cast-portrait[aria-pressed=true]{z-index:3;outline:2px solid white;filter:brightness(1.2)}
+@media(prefers-reduced-motion:no-preference){
+ .app-shell .cast-portrait{transition:scale .14s,filter .12s}
+ .cast-portrait:is(:focus-visible,[aria-pressed=true]){scale:1.09}
+ .match-grid[data-count="2"]::after{animation:vs-impact .44s .16s both}
+ .match-grid[data-count="2"] .result-label{animation:hud-return .32s .32s both}
+ .match-grid[data-count="2"] .match-art{animation:arena-step .4s ease-out both}
+ .match-grid[data-count="2"] .result-card:nth-child(2){--walk:8%}
+ .app-shell .strike-button:not(:disabled) .strike-face{background-size:200% 100%;animation:gleam 4s ease-in-out infinite alternate}
+}
+@keyframes gleam{to{background-position:100% 0}}
+@keyframes arena-step{from{translate:var(--walk,-8%) 0;scale:.88}70%{scale:1.04}to{scale:1;translate:0}}
+@keyframes vs-impact{0%{opacity:0;scale:2.1}55%{opacity:1;scale:.91}80%{scale:1.05}100%{scale:1}}
+@keyframes hud-return{from{opacity:0;translate:0 12px}to{opacity:1;translate:0}}
+.match-grid .arena-fx{mask-image:linear-gradient(transparent 8%,black 19% 70%,transparent 90%)}
+@media(max-height:540px),(orientation:portrait){
+ .match-grid .arena-fx{mask-image:linear-gradient(transparent 12%,black 25% 73%,transparent 86%)}
+}
+.stage-side .arena-fx{mask-image:linear-gradient(black 45%,transparent 74%)}
+.audition{position:relative;isolation:isolate}
+.app-shell .cast-palette{background:linear-gradient(100deg,#06081900,#060818df 14% 86%,#08081900)}
+.member-card[aria-pressed=true]{box-shadow:inset 0 -3px var(--team),inset 0 -20px 32px #090c1899}
+.scan{perspective:850px}
+.scan-track{transform-style:preserve-3d;transform:rotateY(8deg) rotateX(6deg)}
+.scan:nth-child(even) .scan-track{transform:rotateY(-8deg) rotateX(6deg)}
+.scan-cell.focused{transform:translateZ(48px);box-shadow:0 0 17px var(--lamp);outline:2px solid white}
+.audition .arena-fx{mask-image:linear-gradient(90deg,black,transparent 38% 62%,black)}
+@media(prefers-reduced-motion:no-preference){
+ .member-card[aria-pressed=true]{animation:join-arena .34s ease-out}
+ .draw-field::after{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(108deg,transparent 42%,#fff9 50%,transparent 58%);animation:slash-in .42s both}
+ .draw-stage[data-revealed=true] .draw-field::after{animation:arena-burst .55s .4s both;background:radial-gradient(ellipse,transparent 47%,#fff6 49%,#9cf4 50%,transparent 57%)}
+}
+@keyframes slash-in{from{transform:translateX(-80%)}to{transform:translateX(80%);opacity:0}}
+@keyframes arena-burst{from{scale:.08;opacity:0}30%{opacity:.9}to{scale:1.9;opacity:0}}
+@keyframes join-arena{0%{scale:.92}60%{scale:1.04}100%{scale:1}}
+/* One-player arena */
+.match-grid[data-count="1"]{--steel:#738997;isolation:isolate;overflow:hidden;background:linear-gradient(106deg,#250b12a6 0%,#02071122 45%,#060912ed 56%,#090b11fa 80%,#171d28fa)}
+.match-grid[data-count="1"] .result-card{background:transparent;border:0}
+.match-grid[data-count="1"] .match-art{isolation:isolate;position:relative;overflow:visible;background:radial-gradient(ellipse at 48% 48%,#80caff27,transparent 57%),linear-gradient(118deg,#fd392334,transparent 39%,#1272a632)}
+.match-grid[data-count="1"] .match-art:before{opacity:.34!important}
+.match-grid[data-count="1"] .match-art .arena-fx{z-index:0;mask-image:linear-gradient(90deg,transparent,#000 8% 90%,transparent);mix-blend-mode:normal}
+.match-grid[data-count="1"] .match-art .talent{z-index:1;inset:2% 0 10%}
+.match-grid[data-count="1"] .talent .fighter-art{filter:drop-shadow(-2px 0 1px #ff8144a6) drop-shadow(2px -1px 1px #83eaffbe) drop-shadow(-5px 1px 9px rgb(255 74 25 / calc(.12 + var(--charge,.5)*.22))) drop-shadow(6px 0 10px rgb(19 162 255 / calc(.35 - var(--charge,.5)*.21)))}
+.match-grid[data-count="1"] .talent .floor-shadow{inset:92% 18% -4%;background:radial-gradient(ellipse closest-side,#000 6%,#01040bcc 52%,transparent)}
+.match-grid[data-count="1"] .match-art::after{position:absolute;content:"";inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse 52% 9% at 47% 91%,transparent 60%,#77dfff99 62%,transparent 65%),linear-gradient(110deg,#ff623010,transparent 24% 73%,#006fff20);mask-image:linear-gradient(transparent 90%,black 92%)}
+.match-grid[data-count="1"] .result-card>header{background:linear-gradient(107deg,#d72b34,#6f101f 34%,#161823 70%);border-top:1px solid #ffb5a0;box-shadow:inset 0 -3px #480713,0 6px 15px #0008;clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
+.match-grid[data-count="1"] .result-card>header b{color:white}
+.match-grid[data-count="1"] .result-label{overflow:visible;isolation:isolate}
+.match-grid[data-count="1"] .result-label:before{content:"";position:absolute;z-index:-1;inset:-5% 0 45% -3%;transform:skew(-10deg);background:linear-gradient(119deg,#364150a8,#10152188 67%,transparent);border-left:4px solid #ff563e;box-shadow:inset 0 1px #e2f5ff44,inset 0 -3px #070b13}
+.match-grid[data-count="1"] .result-label small{letter-spacing:.12em;color:#ff795b;font-style:italic}
+.match-grid[data-count="1"] .result-label>strong{font-style:italic;text-shadow:0 2px #88939e,0 4px #303949,0 7px 12px #000}
+.match-grid[data-count="1"] .result-card footer button{border-radius:2px;box-shadow:inset 0 1px #fff4,inset 0 -4px #0005,0 4px 5px #0006}
+.match-grid .result-card footer button:active{translate:0 2px}
+.match-grid:not([data-count="1"],[data-count="2"]) .result-card{border-top:2px solid var(--seat);box-shadow:inset 0 -5px 18px #02040b88}
+@media(prefers-reduced-motion:no-preference){
+ .match-grid[data-count="1"] .result-label{animation:unseal .41s .25s both}
+ .match-grid[data-count="1"] .result-card footer{animation:hud-return .28s .66s backwards}
+ .match-grid[data-count="1"] .result-card header{animation:unseal .34s .12s backwards}
+ .match-grid[data-count="1"] .match-art .camera-track{animation:land .64s both}
+ .match-grid[data-count="1"] .result-label:after{content:"";position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,transparent 36%,#f3ffff50,transparent 64%);background-size:300% 100%;animation:sweep .72s .4s both}
+}
+@keyframes land{0%{transform:translate3d(-19%,2%,-180px) rotate(-6deg);opacity:0}46%,55%{transform:translate3d(0,0,30px);opacity:1}76%{transform:translate3d(0,0,-8px)}100%{transform:translate3d(0,0,0)}}
+@keyframes unseal{from{clip-path:inset(0 100% 0 0);translate:-6% 0}to{clip-path:inset(-20% -2% -20% -12%);translate:0}}
+@keyframes sweep{from{background-position:100% 0}to{background-position:0 0}}
+/* Preserve a dimensional backdrop if the browser blocks WebGL. */
+.match-grid[data-count="1"] .match-art:not(:has(.arena-fx)){
+ background:radial-gradient(ellipse 34% 8% at 50% 88%,#151a29 60%,#bdedff 62%,#34495d 65%,#080d20 78%,transparent 81%),radial-gradient(closest-side,#86e6ff24 60%,transparent 87%,#70d8ff99 87.5%,transparent 88.5%,#e35c3466 90%,transparent 92%),linear-gradient(120deg,#ff48252e,transparent 42%,#31afff37)}
+.match-grid[data-count="1"] .match-art:after{opacity:.54}
+.match-grid[data-count="1"] .floor-shadow{opacity:.78}
+.audition:has(.cast-heading) .cast-window{border-block:1px solid #8fb3d444;box-shadow:0 14px 34px #06071555}
+@media(prefers-reduced-motion:no-preference){
+ .draw-stage[data-players="1"] .scan-track{transform:rotateX(8deg);animation:flight .6s cubic-bezier(.22,.7,.32,1) both}
+ .draw-stage[data-players="1"] .scan-cell.focused{transform:translateZ(52px);filter:drop-shadow(0 5px 10px #ff4500ab)}
+}
+@keyframes flight{from{transform:translateZ(-150px) rotateX(21deg)}to{transform:translateZ(0) rotateX(5deg)}}
