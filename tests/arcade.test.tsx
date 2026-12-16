@@ -174,7 +174,7 @@ test('individual reroll skips the held user, preserves seat 2 and counts once on
   const saved = await checkpoint();
   click('.match-dock .strike-button');
   expect(one('.roll-name').textContent).toBe('2Pジェン');
-  advance(2900);
+  advance(3750);
   const next = await checkpoint();
   expect(next.players[0]).toEqual(saved.players[0]);
   expect(next.players[1].lastFighter).not.toBe(saved.players[1].lastFighter);
@@ -268,7 +268,13 @@ test('one tap automatically crosses the face glint and lands on results even wit
   click('.member-card:first-child');
   expect(all('.draw-options .switch-row')).toHaveLength(1);
   click('.start');
+  advance(1250);
+  expect(one('.solo-machine').dataset.locked).toBeUndefined();
+  advance(420);
+  expect(one('.solo-machine').dataset.locked).toBe('true');
+  const stop = one('.solo-unit[data-offset="0"] img').dataset.fighterId;
   advance(250);
+  expect(one('.billboard').dataset.fighter).toBe(stop);
   expect(one('.intro-cut .iris-glint')).toBeTruthy();
   expect(one('.draw-stage').textContent).not.toMatch(/金色|PERFECT|タップで決定/);
   expect(one('.draw-stage').style.getPropertyValue('--iris-time')).toBe('520ms');
@@ -464,7 +470,7 @@ test('returning from a quick edit keeps the same player and can toggle the grid 
 test('the wide result sheet updates the last match only, including stacked bonuses and clearing', async () => {
   click('.member-card:first-child');
   click('.start');
-  advance(2320);
+  advance(3700);
   click('[aria-label$="の勝敗・ポイントの詳細"]');
   click('.scorebook .outcome-win');
   click('.scorebook .quick-bonus button:last-child');
